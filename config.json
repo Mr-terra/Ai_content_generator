@@ -19,8 +19,8 @@
   "fps": 30,
   "zoom": 1.12,
   "image_sources": [
-    "pexels",
     "pixabay",
+    "pexels",
     "nasa"
   ],
   "font": "assets/fonts/Montserrat-ExtraBold.ttf",

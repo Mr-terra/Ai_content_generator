@@ -35,7 +35,7 @@ def make(script_path: Path, cfg):
         if img is None and sc.get("image_query"):
             try:
                 img = fetch_image(sc["image_query"], sources_of(sc, script_sources),
-                                  Path("cache/images"), sc.get("image_pick", 0))
+                                  Path("cache/images"), sc.get("image_pick", 0), sc.get("image_type", "photo"))
             except Exception as e:
                 print(f"  [!] Scene {i}: image not found ({e})")
         if img is None:

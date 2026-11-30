@@ -5,6 +5,7 @@ import numpy as np
 from PIL import Image, ImageEnhance, ImageFont
 
 from src import subtitles
+from src.images import open_rgb
 
 FADE = 0.2  # fade from black at the start of each scene (seconds)
 
@@ -19,7 +20,7 @@ def _cover(img, w, h):
 def _background(path, W, H, zoom):
     bw, bh = round(W * zoom), round(H * zoom)
     if path and Path(path).exists():
-        img = _cover(Image.open(path).convert("RGB"), bw, bh)
+        img = _cover(open_rgb(path), bw, bh)
         img = ImageEnhance.Color(img).enhance(0.7)        # desaturated colors
         img = ImageEnhance.Brightness(img).enhance(0.65)  # darker image
         return img

@@ -56,7 +56,10 @@ Before each workflow, re-read the relevant files in `channel/` and apply them:
 - `image_pick` (optional, integer): take the 2nd, 3rd... result.
 - `image_source` (optional, script or scene): `"pexels"`, `"pixabay"`, `"nasa"` or a list in order
   (default: `image_sources` in `config.json`). Space scripts use `["nasa", "pexels", "pixabay"]`.
+- `image_type` (optional, scene): `"illustration"` for diagrams/anatomy (Pixabay), default `"photo"`.
   See `channel/media.md` for the rules of each source.
+- Before rendering, check the images: `.venv/Scripts/python.exe preview_images.py weeks/YYYY-Www`
+  writes contact sheets in `output/preview/` (open them, fix queries/picks, run again).
 
 ## Workflows (triggered by the user, in any language)
 
