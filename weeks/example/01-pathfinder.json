@@ -15,6 +15,11 @@
     "https://www.cs.unc.edu/~anderson/teach/comp790/papers/mars_pathfinder_long_version.html",
     "https://www.cs.cornell.edu/courses/cs614/1999sp/papers/pathfinder.html"
   ],
+  "image_source": [
+    "nasa",
+    "pexels",
+    "pixabay"
+  ],
   "scenes": [
     {
       "narration": "July 4th, 1997. Pathfinder bounces onto Mars on airbags. Days later, it starts rebooting. Again. And again.",

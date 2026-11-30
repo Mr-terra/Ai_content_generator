@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from src.images import fetch_nasa_image
+from src.images import credit_of, fetch_image
 from src.render import render
 from src.voice import SR, strip_markers, synth
 
@@ -20,7 +20,12 @@ def make(script_path: Path, cfg):
     work.mkdir(parents=True, exist_ok=True)
     print(f"\n>> {data['title']}")
 
-    scenes, audio = [], []
+    def sources_of(obj, default):
+        s = obj.get("image_source", default)
+        return [s] if isinstance(s, str) else list(s)
+
+    script_sources = sources_of(data, cfg.get("image_sources", ["pexels", "pixabay", "nasa"]))
+    scenes, audio, credits = [], [], []
     for i, sc in enumerate(data["scenes"]):
         wav = work / f"scene_{i:02d}.wav"
         dur, words = synth(sc["narration"], cfg, wav)
@@ -29,11 +34,18 @@ def make(script_path: Path, cfg):
         img = Path(sc["image"]) if sc.get("image") else None
         if img is None and sc.get("image_query"):
             try:
-                img = fetch_nasa_image(sc["image_query"], Path("cache/images"), sc.get("image_pick", 0))
+                img = fetch_image(sc["image_query"], sources_of(sc, script_sources),
+                                  Path("cache/images"), sc.get("image_pick", 0))
             except Exception as e:
                 print(f"  [!] Scene {i}: image not found ({e})")
         if img is None:
             print(f"  [!] Scene {i}: no image, dark background used")
+        else:
+            c = credit_of(img)
+            credits.append(f"Scene {i}: {c.get('Source', 'local file')} — {c.get('Author', '-')} — "
+                           f"{c.get('Page', img)} — {c.get('Title', '')}")
+            if c:
+                print(f"  Scene {i}: image {c.get('Source')} ({c.get('Title', '')[:50]})")
         scenes.append({"text": strip_markers(sc["narration"]), "duration": dur, "image": img, "words": words})
         print(f"  Scene {i}: {dur:.1f} s")
 
@@ -49,10 +61,30 @@ def make(script_path: Path, cfg):
     out = work / f"{script_path.stem}.mp4"
     render(scenes, narration, out, cfg)
 
+    (work / "credits.txt").write_text("\n".join(credits) + "\n", encoding="utf-8")
+    line = image_credit_line(credits)
     (work / "upload.txt").write_text(
-        f"TITLE:\n{data['title']}\n\nDESCRIPTION:\n{data['description']}\n\n"
-        f"{' '.join(data['hashtags'])}\n", encoding="utf-8")
+        f"TITLE:\n{data['title']}\n\nDESCRIPTION:\n{data['description']}"
+        + (f"\n{line}" if line else "")
+        + f"\n\n{' '.join(data['hashtags'])}\n", encoding="utf-8")
     print(f"  [OK] {out} ({total:.1f} s)")
+
+
+def image_credit_line(credits):
+    """"Images: Pexels (A, B), NASA" for the description (not required by the licences, but good practice)."""
+    by_source = {}
+    for c in credits:
+        parts = c.split(" — ")
+        src = parts[0].split(": ", 1)[1]
+        author = parts[1] if len(parts) > 1 else "-"
+        if src == "local file":
+            continue
+        names = by_source.setdefault(src, [])
+        if src in ("Pexels", "Pixabay") and author not in ("-", "None") and author not in names:
+            names.append(author)
+    if not by_source:
+        return ""
+    return "Images: " + ", ".join(f"{s} ({', '.join(n)})" if n else s for s, n in by_source.items())
 
 
 # Video language (channel/language.json) -> Kokoro lang_code(s) and Voicebox language code

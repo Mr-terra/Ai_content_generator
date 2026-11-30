@@ -4,15 +4,23 @@
 > **Rule: nothing whose licence could block monetized production goes into the project.**
 
 ## Images
-- Allowed sources: the NASA Image Library (downloaded automatically via `image_query`),
-  your own images, or free images you download yourself (Pexels, Pixabay),
-  given by their path in `image`.
-- Never clips from films, series, games, press photos or brand logos.
+- Allowed sources, downloaded automatically from `image_query` (`src/images.py`):
+  - **Pexels** (Pexels License: commercial use, no attribution required) — default first choice;
+  - **Pixabay** (Pixabay Content License: commercial use) — fallback;
+  - **NASA Image Library** (generally not copyrighted) — first choice for space topics.
+  Keys: `PEXELS_API_KEY`, `PIXABAY_API_KEY` in `.env` (see `.env.example`, never committed).
+  Also allowed: your own images, given by their path in `image`.
+- Refused: Wikimedia Commons and ESA images (often CC BY-SA, share-alike), Unsplash (API requires
+  hotlinking), press photos, film/series/game clips, brand logos.
+- Pexels and Pixabay: no logos or brands in focus; no identifiable person presented as endorsing the
+  channel or as a real person of the story. The credits line ("Images: Pexels (...)") is added to
+  the description automatically (`upload.txt`, `UPLOAD.md`), the full list in `credits.txt`.
+- Source order: scene `"image_source"` > script `"image_source"` > `config.json` `image_sources`.
+  Space scripts: `"image_source": ["nasa", "pexels", "pixabay"]`. Others: default (Pexels first).
 - Avoid NASA images with embedded text (posters, captions) and red/cyan 3-D anaglyphs.
-- Topics without a relevant NASA image: `"image": null` and list, in the monthly plan,
-  the images to look for on Pexels (precise keywords, dark mood).
-- `image_query`: 2 to 5 concrete English words (e.g. "Sojourner rover Mars").
-- `image_pick` (optional): 1, 2... to take the 2nd, 3rd... NASA result.
+- `image_query`: 2 to 5 concrete English words. NASA: exact names ("Sojourner rover Mars");
+  Pexels/Pixabay: visual, moody descriptions ("hospital monitor dark", "circuit board macro").
+- `image_pick` (optional): 1, 2... to take the 2nd, 3rd... result of the source used.
 
 ## Music
 - Only the YouTube Audio Library, files placed in `assets/music/`

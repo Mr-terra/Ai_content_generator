@@ -77,6 +77,12 @@ def main():
             if not target.exists() or target.stat().st_size != video.stat().st_size:
                 shutil.copy2(video, target)
             d = json.loads(script.read_text(encoding="utf-8-sig"))
+            credits = video.parent / "credits.txt"
+            if credits.exists():
+                from make_short import image_credit_line
+                line = image_credit_line([l for l in credits.read_text(encoding="utf-8").splitlines() if l])
+                if line:
+                    d["description"] += "\n" + line
             entries.append((when, week, ep, name, d))
 
     entries.sort(key=lambda e: e[0])

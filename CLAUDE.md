@@ -53,7 +53,10 @@ Before each workflow, re-read the relevant files in `channel/` and apply them:
 }
 ```
 - `image`: path to a local image (takes priority over `image_query`), otherwise `null`.
-- `image_pick` (optional, integer): take the 2nd, 3rd... NASA result.
+- `image_pick` (optional, integer): take the 2nd, 3rd... result.
+- `image_source` (optional, script or scene): `"pexels"`, `"pixabay"`, `"nasa"` or a list in order
+  (default: `image_sources` in `config.json`). Space scripts use `["nasa", "pexels", "pixabay"]`.
+  See `channel/media.md` for the rules of each source.
 
 ## Workflows (triggered by the user, in any language)
 
