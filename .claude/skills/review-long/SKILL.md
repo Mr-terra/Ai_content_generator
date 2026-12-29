@@ -21,7 +21,8 @@ Input: `longform/<slug>`. Read `script.json`, `scenes.py`, `channel/script-struc
    quotes or feelings; humour true and never near accidents or victims.
 6. **Lightness**: 3-5 jokes, American deadpan, each backed by a visual gag in scenes.py on the same word.
 7. **Sound**: music 2-3 tracks, changes on chapter cards only; sfx not on serious moments, not
-   denser than one every ~5 s; `voice` intensity only on the most tense blocks.
+   denser than one every ~5 s; whooshes rare (act changes, `"whoosh": true` on a twist, ≥ 60 s apart);
+   `voice` {"exaggeration": 0.9, "cfg_weight": 0.3} only on the most tense blocks.
 8. **Footage and photos**: real moments only, correct captions (date, place), NASA source.
 9. **Shorts extracts**: 2-3, 30-60 s, self-contained first sentence, strong `hook_text`, ends on a
    line that works alone.

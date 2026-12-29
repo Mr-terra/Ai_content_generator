@@ -46,7 +46,8 @@ def make(script_path: Path, cfg):
                            f"{c.get('Page', img)} — {c.get('Title', '')}")
             if c:
                 print(f"  Scene {i}: image {c.get('Source')} ({c.get('Title', '')[:50]})")
-        scenes.append({"text": strip_markers(sc["narration"]), "duration": dur, "image": img, "words": words})
+        scenes.append({"text": strip_markers(sc["narration"]), "duration": dur, "image": img, "words": words,
+                       "whoosh": sc.get("whoosh", False)})
         print(f"  Scene {i}: {dur:.1f} s")
 
     total = sum(s["duration"] for s in scenes)

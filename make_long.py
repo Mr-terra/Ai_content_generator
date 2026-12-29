@@ -12,10 +12,11 @@ Inputs in longform/<slug>/ (channel content, stays local):
                 or a photo {"image": path | "image_query": q, "image_source": ..., "caption": ..., "fit": "contain"}
                 or archive footage {"video": path | "video_query": q (NASA), "video_pick": n, "start": s, "caption": ...}
                 Optional block keys: "voice" {"exaggeration", "cfg_weight"} (delivery of that block),
+                "whoosh": true (a whoosh on the cut into this block: the twist, a big turn; rare),
                 "loop": true (the block opens a question, see the pacing check),
                 "sfx": [{"cue": "word" | "at": seconds, "sound": "beep", "db": 0}] (src/sfx.py).
-                Optional script keys: "music" cues, "music_db", "sfx_auto" (default true: whoosh on cards
-                and cuts), "sfx_db", "pinned_comment", "series", "end_screen",
+                Optional script keys: "music" cues, "music_db", "sfx_auto" (default true: whoosh on the
+                chapter cards where a music cue starts, i.e. act changes), "sfx_db", "pinned_comment", "series", "end_screen",
                 "shorts" [{"from": "b20", "to": "b21", "title", "hook_text", "description", "hashtags"}].
   scenes.py   : one TimedScene per "anim" (src/manim_kit.py); self.sfx("pop") adds a sound effect
 Steps: voice -> check (pacing, before the long renders) -> anim (Manim, chapter cards) -> photo (photos
@@ -446,20 +447,26 @@ def step_check(script, work):
 
 
 def sfx_events(script, pieces, marks, words):
-    """Sound effects on the final timeline: automatic whooshes on chapter cards and cuts,
-    the ones placed by the Manim scenes (self.sfx), and the block "sfx" lists of script.json."""
+    """Sound effects on the final timeline: whooshes used strategically (never on every cut: on the
+    chapter cards that open a new act, i.e. where a music cue starts, and on blocks marked
+    "whoosh": true), the ones placed by the Manim scenes (self.sfx), and the block "sfx" lists."""
     events, auto = [], script.get("sfx_auto", True)
-    prev = None
+    acts = {m["at"] for m in script.get("music") or [] if m["at"].startswith("card")}
+    blocks = {bid: b for bid, _, b in blocks_of(script)}
+    whooshes = []
     for clip, wav, meta, chapter, key in pieces:
         start = marks[key][0]
-        if auto and key.startswith("card"):
+        if auto and (key in acts or blocks.get(key, {}).get("whoosh")) and start > 0:
+            whooshes.append(start)
             events.append((start, "whoosh", -1))
-        elif auto and prev and not prev.startswith("card"):
-            events.append((start, "soft_whoosh", -5))
         side = clip.with_suffix(".sfx.json")
         if side.exists():
             events += [(start + t, name, db) for t, name, db in json.loads(side.read_text(encoding="utf-8"))]
-        prev = key
+    print(f"  whooshes: {len(whooshes)} (act changes and blocks marked \"whoosh\")")
+    for a, b in zip(whooshes, whooshes[1:]):
+        if b - a < 60:
+            print(f"  [!] whooshes {b - a:.0f} s apart at {int(a // 60)}:{a % 60:04.1f} and "
+                  f"{int(b // 60)}:{b % 60:04.1f}: keep them rare (at least 60 s)")
     for bid, _, b in blocks_of(script):
         bw = [w for w in words if w[3] == bid]
         for s in b.get("sfx", []):

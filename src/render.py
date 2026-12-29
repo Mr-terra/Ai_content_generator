@@ -70,9 +70,10 @@ def _lufs(path):
 
 
 def shorts_sfx(scenes, hook_text):
-    """Sound design of a Short: an impact under the hook, a whoosh on every scene cut."""
+    """Sound design of a Short: an impact under the hook, and a whoosh only on the scenes marked
+    "whoosh": true (the mini-twist; 1-2 per Short at most), never on every cut."""
     events = [(0.0, "impact", 3)] if hook_text else []  # Shorts voice is louder (-14 LUFS)
-    events += [(sc["start"], "soft_whoosh", 3) for sc in scenes[1:]]
+    events += [(sc["start"], "soft_whoosh", 3) for sc in scenes[1:] if sc.get("whoosh")]
     return events
 
 

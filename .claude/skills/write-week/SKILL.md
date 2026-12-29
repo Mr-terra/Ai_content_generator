@@ -28,9 +28,10 @@ Input: a week label `YYYY-Www`. Work on that week only.
    - ending = the answer + a loop line that flows into the first sentence; no call to action;
    - hooks varied across the week (no two hooks starting the same way);
    - `image_query` per scene (see channel/media.md); space scripts `"image_source": ["nasa","pixabay","pexels"]`;
-   - `"sfx": true` (whoosh on cuts, impact under the hook), `"series"` (from the plan) and
+   - `"sfx": true` (impact under the hook) and `"whoosh": true` on the mini-twist scene only
+     (1-2 per Short, never every cut), `"series"` (from the plan) and
      `"pinned_comment"`: one genuine question viewers want to answer (a choice or a guess), no bait;
-   - optional: `"voice": {"exaggeration": 0.7, "cfg_weight": 0.3}` on the single most tense scene.
+   - optional: `"voice": {"exaggeration": 0.9, "cfg_weight": 0.3}` on the single most tense scene.
    Write the files with a small Python script (json.dumps, ensure_ascii=False), then count words:
    `from src.voice import strip_markers` (run with PYTHONPATH=.). Fix until every script is in range.
 4. `.venv/Scripts/python.exe archive.py sync`. If a topic changed: `archive.py check` it and fix its row.

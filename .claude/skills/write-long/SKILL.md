@@ -38,7 +38,9 @@ named person and the decision they faced.
   file with ffmpeg `fps=1/3,tile`); few photos, only relevant ones, with a caption.
 - `music`: 2-3 tracks max from `assets/music/` (one per act, change on a chapter card, fade 4-5 s,
   timbre-coherent, no solemn organs, no distorted track under the voice); `music_db` -14.
-- `voice` `{"exaggeration": 0.7, "cfg_weight": 0.3}` on the 1-3 most tense blocks only.
+- `voice` `{"exaggeration": 0.9, "cfg_weight": 0.3}` on the 1-3 most tense blocks only (user choice).
+- Whooshes: automatic on chapter cards where a music cue starts; add `"whoosh": true` only on the
+  block of a twist or big turn (≥ 60 s apart). Never on every cut.
 - `pinned_comment` (a genuine question), `series`, `end_screen`, `hashtags`, `tags`, `sources`.
 - `shorts`: 2-3 self-contained extracts of 30-60 s (`from`/`to` blocks, `cut_start` to skip a
   "which brings us back" opening), each with title, `hook_text`, description, hashtags.
