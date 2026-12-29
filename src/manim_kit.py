@@ -1,0 +1,127 @@
+"""Manim kit for long videos: channel look, reusable parts, scenes timed on the narration.
+
+Manim Community Edition (MIT). A video's `scenes.py` does `from src.manim_kit import *` and defines
+one TimedScene per animated block. make_long.py renders each scene with the env vars:
+  LF_TIMING : JSON file {"duration": s, "words": [[word, start, end], ...]} of the block's voice
+  LF_TEXT   : free text for generic scenes (ChapterCard: "3|Four computers, one vote")
+Inside build(), `self.cue("word")` waits until that word is spoken (next match after the last cue),
+so animations land on the narration. The scene is padded to the voice duration automatically.
+"""
+import json
+import os
+import re
+from pathlib import Path
+
+import manimpango
+from manim import *  # noqa: F401,F403
+
+ROOT = Path(__file__).resolve().parents[1]
+manimpango.register_font(str(ROOT / "assets/fonts/Montserrat-ExtraBold.ttf"))
+manimpango.register_font(str(ROOT / "assets/fonts/Anton-Regular.ttf"))
+FONT, FONT_BIG = "Montserrat", "Anton"
+
+# Neuron & Node palette
+BG, PANEL = "#0C111C", "#162033"
+GOLD, CYAN, WHITE_, GREY_, RED_, GREEN_ = "#FFC23D", "#5AC8E6", "#F0F0F0", "#5A6270", "#FF5A5A", "#5AE68C"
+config.background_color = BG
+
+
+def T(text, size=32, color=WHITE_, font=FONT):
+    return Text(text, font=font, font_size=size, color=color)
+
+
+def big(text, size=96, color=WHITE_):
+    return Text(text, font=FONT_BIG, font_size=size, color=color)
+
+
+def panel(w, h, color=CYAN, stroke=4, fill=PANEL, radius=0.15):
+    return RoundedRectangle(width=w, height=h, corner_radius=radius, stroke_color=color,
+                            stroke_width=stroke, fill_color=fill, fill_opacity=1)
+
+
+def computer(name, sub=None, color=CYAN, w=2.2, h=1.7):
+    """Rounded box with a name and an optional 1-2 line subtitle ("PRIMARY|SOFTWARE")."""
+    box = panel(w, h, color)
+    title = T(name, 28).move_to(box.get_center() + (UP * 0.38 if sub else ORIGIN))
+    parts = VGroup(box, title)
+    if sub:
+        lines = VGroup(*[T(s, 17, color) for s in sub.split("|")]).arrange(DOWN, buff=0.08)
+        parts.add(lines.move_to(box.get_center() + DOWN * 0.3))
+    return parts
+
+
+def badge(text, color=CYAN, r=0.34, size=22):
+    c = Circle(radius=r, stroke_color=color, stroke_width=3, fill_color=BG, fill_opacity=1)
+    return VGroup(c, T(text, size, color).move_to(c))
+
+
+def header(text, color=GOLD, size=40):
+    return T(text, size, color).to_edge(UP, buff=0.6)
+
+
+def arrow(a, b, color=CYAN, buff=0.12, width=4):
+    return Arrow(a, b, buff=buff, stroke_width=width, color=color, max_tip_length_to_length_ratio=0.12)
+
+
+def _norm(w):
+    return re.sub(r"[^\w]", "", w.lower())
+
+
+class TimedScene(Scene):
+    """Scene padded to the narration length, with cue() to sync on spoken words."""
+
+    def setup(self):
+        self.duration, self.words, self._i = 8.0, [], 0
+        f = os.environ.get("LF_TIMING")
+        if f and Path(f).exists():
+            d = json.loads(Path(f).read_text(encoding="utf-8"))
+            self.duration, self.words = d["duration"], d["words"]
+        self.text = os.environ.get("LF_TEXT", "")
+
+    def word_time(self, word):
+        """Start time of the next occurrence of `word` (after the previous cue), or None."""
+        key = _norm(word)
+        for i in range(self._i, len(self.words)):
+            if _norm(self.words[i][0]).startswith(key):
+                self._i = i + 1
+                return self.words[i][1]
+        print(f"[cue] word not found: {word!r}")
+        return None
+
+    def cue(self, word, lead=0.15):
+        """Wait until `word` is spoken (minus `lead` seconds so the motion starts just before)."""
+        t = self.word_time(word)
+        if t is not None and t - lead - self.time > 0.02:
+            self.wait(t - lead - self.time)
+
+    def left(self):
+        return max(0.0, self.duration - self.time)
+
+    def construct(self):
+        self.build()
+        if self.left() > 0.02:
+            self.wait(self.left())
+        elif self.time > self.duration + 0.5:
+            print(f"[timing] scene runs {self.time - self.duration:.1f} s longer than its narration")
+
+    def build(self):
+        raise NotImplementedError
+
+
+class ChapterCard(TimedScene):
+    """Chapter separator: big number + title (LF_TEXT = "3|Four computers, one vote")."""
+
+    def setup(self):
+        super().setup()
+        self.duration = float(os.environ.get("LF_CARD", "2.5"))
+
+    def build(self):
+        num, _, title = self.text.partition("|")
+        n = big(f"{int(num):02d}", 150, GOLD)
+        line = Line(LEFT * 3, RIGHT * 3, color=GOLD, stroke_width=4)
+        t = T(title.upper(), 48)
+        g = VGroup(n, line, t).arrange(DOWN, buff=0.35)
+        self.play(FadeIn(n, shift=DOWN * 0.3), Create(line), run_time=0.6)
+        self.play(Write(t), run_time=0.7)
+        self.wait(max(0.1, self.duration - 1.65))
+        self.play(FadeOut(g), run_time=0.35)

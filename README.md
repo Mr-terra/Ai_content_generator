@@ -97,6 +97,7 @@ Claude never publishes anything itself.
 .venv\Scripts\python.exe upload_pack.py 2026-12                           # upload pack of a month
 .venv\Scripts\python.exe make_short.py weeks\2026-W49 weeks\2026-W50        # whole weeks
 .venv\Scripts\python.exe make_short.py weeks\2026-W49 --voice am_michael    # try another Kokoro voice
+.venv\Scripts\python.exe make_long.py longform\<slug>                     # long video (16:9, Manim animations)
 ```
 Script format: see `CLAUDE.md`, section "Script JSON format".
 
@@ -139,7 +140,9 @@ plans/        monthly plans
 weeks/        JSON scripts, one ISO week per folder (local); weeks/example/ is committed
 src/          voice (voice.py, tts_chatterbox.py, tts_voicebox.py, timing.py), images (images.py), subtitles (subtitles.py), rendering (render.py)
 voicebox/     Voicebox (git submodule, optional)
-make_short.py entry point
+make_short.py entry point (Shorts)
+make_long.py  long videos: voice, Manim animations (src/manim_kit.py), photos, chapters, captions .srt, 3 thumbnails (src/thumbnail.py), upload folder
+longform/     long video scripts + scenes.py (local)
 archive.py    topic archive: check duplicates, add, sync, mark published
 upload_pack.py monthly upload pack: one folder per slot, video named after its title + UPLOAD.md checklist with texts to paste
 plan_month.py planning facts for a month (ISO weeks, backlog, closings used); used by the plan-month skill

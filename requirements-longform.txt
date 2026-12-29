@@ -1,0 +1,3 @@
+# Long videos (make_long.py): explanatory animations
+# Manim Community Edition, MIT. Dependencies: MIT / BSD / Apache / LGPL (pycairo, dynamic link): fine for monetized videos.
+manim==0.22.1

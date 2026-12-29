@@ -21,3 +21,7 @@ weeks/*
 
 # API keys (Pexels, Pixabay): local only
 .env
+
+# Long videos: scripts and scenes are channel content (stay local)
+longform/*
+!longform/example/

@@ -90,6 +90,20 @@ passing only the week label. Agents return short summaries; relay what matters t
 - Token budget: one conversation per month (the user runs `/clear` after a month is produced);
   WebSearch `standard` by default, `extended` only for news; full-size contact sheets (user choice).
 
+### Long videos (16:9, 8-10 min)
+- Content in `longform/<slug>/` (local, never committed): `script.json` (title, description, tags, sources,
+  `chapters[{title, blocks[{narration, visual}]}]`, `thumbnails`) and `scenes.py` (one `TimedScene` per
+  `{"anim": "Name"}` block, built with `src/manim_kit.py`; `self.cue("word")` syncs on the narration).
+- Visual style (user choice): explanatory diagrams and animations, few photos and only relevant ones
+  (`{"image": ...}` or `{"image_query": ...}` with a caption). Total ≥ 8 min (mid-roll ads), ~1350-1500 words.
+- Thumbnails: 3 per video for YouTube Test & compare, never the same image twice (`src/thumbnail.py`
+  refuses it), style in `channel/editorial-rules.md`.
+- Run: `.venv/Scripts/python.exe make_long.py longform/<slug>` (steps voice, anim, photo, assemble, thumbs,
+  pack; `--steps`, `--only bNN`, `--force`). Before the full render, smoke-test scenes in low quality
+  (`python -m manim render -ql ... scenes.py Scene`) and check their last frames for overlaps and text off-frame.
+- Output `output/longform/<slug>/upload/`: video named after the title, thumb_A/B/C.jpg, captions.en.srt, UPLOAD.md.
+- Requires `requirements-longform.txt` (Manim, MIT).
+
 ## Installation
 When the user asks to install the project (or on the first session), proceed in order.
 Stop at the first error and explain it before continuing.
