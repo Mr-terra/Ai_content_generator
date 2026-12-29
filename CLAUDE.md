@@ -69,47 +69,24 @@ Before each workflow, re-read the relevant files in `channel/` and apply them:
 ### "Install the project"
 Follow the "Installation" section below.
 
-### "Plan the month"
-Detailed pipeline: the `plan-month` skill (`.claude/skills/plan-month/SKILL.md`, or `/plan-month YYYY-MM`).
-1. Run `.venv/Scripts/python.exe plan_month.py YYYY-MM` (ISO weeks, existing scripts, available
-   themes, backlog health, closings used), then read `channel/`, `topics/backlog.md` and `topics/archive.md`.
-   Run `archive.py check "..."` on every candidate topic, including news items.
-2. List the ISO weeks of the publishing month.
-3. Propose a theme + the topics of each week according to `channel/schedule.md`,
-   respecting audience and variety (`channel/channel.md`, `channel/domains.md`).
-4. If `channel/schedule.md` includes a news episode: research the previous month's news
-   with WebSearch and propose 6 to 8 candidates (what, when, why it matters, source).
-5. Wait for validation, then create `plans/YYYY-MM.md` and add every topic to the archive
-   (`archive.py add YYYY-Www NN "Topic" "Subject 1, Subject 2"`, status planned).
+### Production pipeline: delegate to subagents (`.claude/agents/`, skills in `.claude/skills/`)
+The main session plans with the user and delegates the heavy work, one week per agent call,
+passing only the week label. Agents return short summaries; relay what matters to the user.
 
-### "Write the scripts"
-1. Work one week at a time, so as not to exhaust the subscription usage limits.
-2. Research each topic with WebSearch according to `channel/editorial-rules.md`.
-3. Write the week's JSON files according to `channel/script-structure.md` and `channel/channel.md`.
-4. Count the words of each script and check they are within the range of `channel/channel.md`.
-   Then run `archive.py sync` (marks the week's topics as written). If a topic changes while
-   writing, `archive.py check` the new one and fix its row in `topics/archive.md`.
-5. In the monthly plan, for each script: the 3 most important facts to check with their source,
-   the facts dropped, and the technical concepts explained in one sentence (conversation language).
-6. Add the script's call to action to the plan's "Closings used" list (no repeats within a month).
-   Word counts exclude `[pause]` markers.
+| Step | Agent (model) | Skill | Main session does |
+|---|---|---|---|
+| Plan the month | `planner` (sonnet) | `plan-month` | relays the proposal, waits for validation, then writes `plans/YYYY-MM.md`, `archive.py add`, backlog 📅 (skill step 5) |
+| Write the scripts | `script-writer` (sonnet) | `write-week` | one call per week |
+| Review | `script-reviewer` (sonnet) | `review-week` | relays fixes needing a decision |
+| Check images | `image-checker` (haiku) | `check-images` | before rendering |
+| Produce | `producer` (haiku) | `produce-week` | relays durations, past slots |
 
-### "Review"
-Read each script like a critic: coherent story? facts sourced? news dates correct?
-word count? hooks and closings varied over the whole month (and a `[pause]` before each
-call to action)? technical terms explained?
-Fix and summarize the changes.
-
-### "Produce the month" (or "Produce week YYYY-Www")
-1. Run `.venv/Scripts/python.exe make_short.py weeks/YYYY-Www [weeks/YYYY-Www ...]`.
-2. Report scenes without an image, durations outside the bounds (`config.json`) or errors,
-   and propose a fix.
-3. Build the upload pack: `.venv/Scripts/python.exe upload_pack.py YYYY-MM` (one folder per
-   slot, video named after its title so platforms pre-fill it + `output/upload/YYYY-MM/UPLOAD.md` with the text to paste per platform; slots in
-   `channel/publishing.json`). The user uploads and schedules by hand with each platform's own
-   scheduler: no API, no browser automation (platform terms forbid automated access).
-4. Never publish anything yourself. Once the user confirms publication,
-   run `.venv/Scripts/python.exe archive.py publish YYYY-Www [NN ...]`.
+- Independent weeks can run in parallel (writer of week N+1 while images of week N are checked).
+  Never two agents on the same week at the same time; renders one at a time (single GPU).
+- The user uploads and schedules by hand (`output/upload/YYYY-MM/UPLOAD.md`): no API, no browser
+  automation (platform terms). Never publish anything. Once the user confirms publication,
+  run `.venv/Scripts/python.exe archive.py publish YYYY-Www [NN ...]`.
+- Without agents (or for a quick fix), follow the same skills directly.
 
 ## Installation
 When the user asks to install the project (or on the first session), proceed in order.

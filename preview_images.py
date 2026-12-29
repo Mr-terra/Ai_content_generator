@@ -1,6 +1,6 @@
 """Contact sheets of the images a week's scripts will use, to check them before rendering.
 
-Usage: .venv/Scripts/python.exe preview_images.py weeks/YYYY-Www [weeks/... or script.json ...]
+Usage: .venv/Scripts/python.exe preview_images.py [--large] weeks/YYYY-Www [weeks/... or script.json ...]
 
 For each script: downloads (or reuses from cache) the image of every scene, exactly as
 make_short.py would pick it, and writes output/preview/<week>/<script>.jpg: one tile per scene
@@ -16,7 +16,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 from src.images import credit_of, fetch_image, open_rgb
 
-TILE_W, TILE_H, LABEL = 360, 640, 70
+# Small tiles keep the sheet cheap to view (fewer image tokens); --large for 360x640.
+TILE_W, TILE_H, LABEL = 240, 427, 56
 
 
 def sources_of(obj, default):
@@ -33,7 +34,7 @@ def sheet(script: Path, cfg):
     out = Image.new("RGB", (cols * TILE_W, rows * (TILE_H + LABEL)), (20, 20, 20))
     draw = ImageDraw.Draw(out)
     try:
-        font = ImageFont.truetype("assets/fonts/Montserrat-ExtraBold.ttf", 20)
+        font = ImageFont.truetype("assets/fonts/Montserrat-ExtraBold.ttf", 16)
     except OSError:
         font = ImageFont.load_default()
     lines = []
@@ -54,7 +55,7 @@ def sheet(script: Path, cfg):
             out.paste(im.crop((left, top, left + TILE_W, top + TILE_H)), (x, y + LABEL))
         draw.text((x + 8, y + 6), f"{i} [{src}]", fill=(255, 194, 61), font=font)
         label = ("[illu] " if sc.get("image_type") == "illustration" else "") + (sc.get("image_query") or "")
-        draw.text((x + 8, y + 36), f"{label[:28]} #{sc.get('image_pick', 0)}", fill=(230, 230, 230), font=font)
+        draw.text((x + 8, y + 30), f"{label[:24]} #{sc.get('image_pick', 0)}", fill=(230, 230, 230), font=font)
         title = credit_of(img).get("Title", "") if img else ""
         lines.append(f"  {i} [{src}] {sc.get('image_query')!r} -> {title[:80]}")
     target = Path("output/preview") / script.parent.name / f"{script.stem}.jpg"
@@ -65,7 +66,11 @@ def sheet(script: Path, cfg):
 
 
 def main(args):
+    global TILE_W, TILE_H, LABEL
     sys.stdout.reconfigure(encoding="utf-8")
+    if "--large" in args:
+        args = [a for a in args if a != "--large"]
+        TILE_W, TILE_H, LABEL = 360, 640, 70
     if not args:
         sys.exit(__doc__)
     cfg = json.loads(Path("config.json").read_text(encoding="utf-8"))

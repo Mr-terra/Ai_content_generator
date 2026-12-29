@@ -143,7 +143,9 @@ make_short.py entry point
 archive.py    topic archive: check duplicates, add, sync, mark published
 upload_pack.py monthly upload pack: one folder per slot, video named after its title + UPLOAD.md checklist with texts to paste
 plan_month.py planning facts for a month (ISO weeks, backlog, closings used); used by the plan-month skill
-.claude/skills/plan-month/  Claude Code skill: the "Plan the month" pipeline
+.claude/skills/  Claude Code skills: plan-month, write-week, review-week, check-images, produce-week
+.claude/agents/  subagents running them (planner, script-writer, script-reviewer: sonnet; image-checker, producer: haiku)
+explore_images.py candidate images (picks 0-5) for queries, to fix a scene's image
 config.json   technical settings
 setup.ps1     installation
 voicebox_server.ps1  Voicebox server setup + start (optional)
