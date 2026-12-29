@@ -7,7 +7,10 @@ from PIL import Image, ImageEnhance, ImageFont
 from src import subtitles
 from src.images import open_rgb
 
-FADE = 0.2  # fade from black at the start of each scene (seconds)
+PUNCH_EVERY = 2.0  # seconds: alternate a punch-in zoom so the picture changes at least every 2 s
+PUNCH = 1.07       # punch-in factor
+HOOK_TIME = 2.0    # seconds the hook text stays big in the centre (it is also the cover frame)
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def _cover(img, w, h):
@@ -38,7 +41,27 @@ def _shade_mask(W, H):
     return (vignette * bottom)[:, :, None]
 
 
-def render(scenes, narration_wav, out_path, cfg):
+def _hook_image(text, W):
+    """Big centred hook text (Anton, electric yellow, black outline), RGBA."""
+    from PIL import ImageDraw
+    lines = text.upper().split("|") if "|" in text else [text.upper()]
+    size = 190
+    while True:
+        f = ImageFont.truetype(str(ROOT / "assets/fonts/Anton-Regular.ttf"), size)
+        widths = [f.getbbox(l)[2] for l in lines]
+        if max(widths) <= W * 0.86 or size <= 90:
+            break
+        size -= 10
+    lh = int(size * 1.12)
+    img = Image.new("RGBA", (W, lh * len(lines) + 40), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for i, (l, w) in enumerate(zip(lines, widths)):
+        d.text(((W - w) // 2, 10 + i * lh), l, font=f, fill=(255, 230, 0, 255),
+               stroke_width=10, stroke_fill=(0, 0, 0, 255))
+    return img
+
+
+def render(scenes, narration_wav, out_path, cfg, hook_text=None):
     W, H, fps, zoom = cfg["width"], cfg["height"], cfg["fps"], cfg["zoom"]
     try:
         font = ImageFont.truetype(cfg["font"], cfg["font_size"])
@@ -68,6 +91,7 @@ def render(scenes, narration_wav, out_path, cfg):
     cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "192k", "-shortest", str(out_path)]
 
+    hook = _hook_image(hook_text, W) if hook_text else None
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     si = 0
     for f in range(round(t0 * fps)):
@@ -79,10 +103,22 @@ def render(scenes, narration_wav, out_path, cfg):
         q = p if si % 2 == 0 else 1 - p  # alternate zoom in / zoom out
         bw, bh = sc["bg"].size
         cw, ch = bw - (bw - W) * q, bh - (bh - H) * q
-        left, top = (bw - cw) / 2, (bh - ch) / 2
+        k = int((t - sc["start"]) / PUNCH_EVERY)
+        if k % 2:  # punch-in, slightly off-centre, alternating sides
+            cw, ch = cw / PUNCH, ch / PUNCH
+        dx = (bw - cw) / 2 * (0.5 if (k // 2) % 2 else -0.5) if k % 2 else 0
+        left, top = (bw - cw) / 2 + dx, (bh - ch) / 2
         frame = sc["bg"].resize((W, H), Image.BILINEAR, box=(left, top, left + cw, top + ch))
-        arr = np.asarray(frame, dtype=np.float32) * mask * min(1.0, (t - sc["start"]) / FADE)
+        arr = np.asarray(frame, dtype=np.float32) * mask
         frame = Image.fromarray(arr.astype(np.uint8))
+        if hook is not None and t < HOOK_TIME:
+            a = 1.0 if t < HOOK_TIME - 0.25 else (HOOK_TIME - t) / 0.25
+            s = 1.0 + max(0.0, 0.12 * (1 - t / 0.2))  # small pop on the first frames
+            hk = hook if s == 1.0 else hook.resize((round(hook.width * s), round(hook.height * s)))
+            if a < 1:
+                hk = hk.copy()
+                hk.putalpha(hk.getchannel("A").point(lambda v: int(v * a)))
+            frame.paste(hk, ((W - hk.width) // 2, int(H * 0.36) - hk.height // 2), hk)
         for a, b, img, y in sc["subs"]:
             if a <= t < b:
                 frame.paste(img, (0, y), img)

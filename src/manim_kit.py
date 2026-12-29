@@ -67,7 +67,7 @@ def _norm(w):
     return re.sub(r"[^\w]", "", w.lower())
 
 
-class TimedScene(Scene):
+class TimedScene(MovingCameraScene):
     """Scene padded to the narration length, with cue() to sync on spoken words.
 
     The narration length is `voice_len`: Manim overwrites `self.duration` with each animation's run time."""
@@ -99,7 +99,13 @@ class TimedScene(Scene):
     def left(self):
         return max(0.0, self.voice_len - self.time)
 
+    DRIFT = 0.025  # slow camera push-in over the scene: never a frozen frame (long-video pacing rule)
+
     def construct(self):
+        if self.DRIFT:
+            import math
+            k = -math.log(1 - self.DRIFT) / max(self.voice_len, 1.0)
+            self.camera.frame.add_updater(lambda m, dt: m.scale(math.exp(-k * dt)))
         self.build()
         if self.left() > 0.02:
             self.wait(self.left())

@@ -46,6 +46,7 @@ Before each workflow, re-read the relevant files in `channel/` and apply them:
   "title": "Title, 60 characters max, sparks curiosity but stays true (editorial-rules.md), no ? : \" / \\ * < > |",
   "description": "2-3 sentences + main sources (+ exact date for a news item)",
   "hashtags": ["#Shorts", "..."],
+  "hook_text": "2-5 WORDS|ON TWO LINES (big on the first 2 s, also the cover frame; from 2027-W02)",
   "sources": ["https://..."],
   "scenes": [
     {"narration": "Text read by the voice.", "image_query": "Mars Pathfinder lander", "image": null}
@@ -94,6 +95,9 @@ passing only the week label. Agents return short summaries; relay what matters t
 - Content in `longform/<slug>/` (local, never committed): `script.json` (title, description, tags, sources,
   `chapters[{title, blocks[{narration, visual}]}]`, `thumbnails`) and `scenes.py` (one `TimedScene` per
   `{"anim": "Name"}` block, built with `src/manim_kit.py`; `self.cue("word")` syncs on the narration).
+- Pacing and red thread: `channel/script-structure.md` "Long video" (hook on the first frame, setup + roadmap,
+  open loops, something new every 3-5 s, climax, outro bridge to another video). `make_long.py` reports static
+  shots over 5 s; `script.json` "music" cues follow the emotion (assets/music/, YouTube Audio Library).
 - Visual style (user choice): explanatory diagrams and animations, few photos and only relevant ones
   (`{"image": ...}` or `{"image_query": ...}` with a caption). Total ≥ 8 min (mid-roll ads), ~1350-1500 words.
 - Thumbnails: 3 per video for YouTube Test & compare, never the same image twice (`src/thumbnail.py`

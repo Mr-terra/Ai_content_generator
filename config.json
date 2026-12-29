@@ -4,7 +4,7 @@
   "lang_code": "b",
   "speed": 1.1,
   "pause_marker": 0.9,
-  "sentence_pause": 0.3,
+  "sentence_pause": 0.12,
   "chatterbox_voice": "assets/voices/narrator.wav",
   "chatterbox_exaggeration": 0.5,
   "chatterbox_cfg_weight": 0.5,
@@ -34,6 +34,7 @@
   "sub_stroke": 4,
   "music": null,
   "music_volume": 0.12,
-  "min_duration": 55,
-  "max_duration": 75
+  "min_duration": 40,
+  "max_duration": 50,
+  "scene_pause": 0.08
 }

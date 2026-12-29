@@ -5,7 +5,7 @@
 
 ## Variety (platform)
 - The themed episodes of a week share a theme.
-- Never two scripts with the same hook or the same closing within a month.
+- Never two scripts with the same hook within a month; every Short ends on its own loop line.
   YouTube demonetizes repetitive or mass-produced content.
 
 ## Titles and thumbnails: curious, but true

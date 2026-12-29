@@ -11,7 +11,7 @@ import numpy as np
 import soundfile as sf
 
 SR = 24000
-PAUSE = 0.25  # silence after each scene (seconds)
+PAUSE = 0.25  # silence after each scene (seconds), config "scene_pause" overrides it
 # "[pause]" or "[pause=1.2]" inside a narration inserts a silence (default: config "pause_marker").
 PAUSE_RE = re.compile(r"\[pause(?:=([\d.]+))?\]", re.I)
 # End of sentence (. ! ? …) followed by a new sentence: gets an automatic micro pause
@@ -135,7 +135,7 @@ def synth(text, cfg, out_path):
             words += [(t, s + offset, e + offset) for t, s, e in w]
             chunks.append(audio)
             offset += len(audio) / SR
-        gap = pauses[i] if i < len(pauses) else PAUSE
+        gap = pauses[i] if i < len(pauses) else cfg.get("scene_pause", PAUSE)
         chunks.append(np.zeros(int(gap * SR), dtype=np.float32))
         offset += gap
     audio = np.concatenate(chunks)

@@ -7,14 +7,16 @@ description: Critic review of a week's riskiest scripts (the Sunday news episode
 
 Input: `YYYY-Www`. Review only two scripts: the news episode (`*-sunday-*.json`) and the episode
 marked "(advanced)" in the plan (unless the user names other scripts). For the others, only run the
-mechanical checks below (word count, title characters, closings) without rewriting. Read those scripts, the week's plan section, "Closings used", and
+mechanical checks below (word count, title characters, hook, loop) without rewriting. Read those scripts, the week's plan section, and
 `channel/script-structure.md`. Check each script:
 - one coherent story (mystery → stakes → mechanism → resolution → punchline), each scene answering the previous one;
 - every factual claim backed by the plan's "Facts to check" or the script's sources; dates exact
   (news: inside the target month); no claim the plan lists as "Dropped";
-- 130-170 words (exclude `[pause]`), 7 scenes, title ≤ 60 chars without `? : " / \ * < > |`;
-- hooks not starting the same way within the week; closings unique in the month, `[pause]` before each call to action;
+- 100-125 words (exclude `[pause]`), 8-10 scenes, title ≤ 60 chars without `? : " / \ * < > |`;
+- first sentence ≤ 8 words, `hook_text` present (2-5 words); hooks not starting the same way within the week;
+- the last sentence flows into the first one (read them end to start); no call to action;
+- one central question asked in the hook and answered at the end, with rising tension;
 - technical terms explained in the narration in plain words;
 - title sparks curiosity and every promise it makes is paid off in the script (editorial-rules.md).
-Fix the JSON directly (keep word counts in range), update the plan if a fact or closing changed.
+Fix the JSON directly (keep word counts in range), update the plan if a fact changed.
 Return ≤ 10 lines: what you changed and why, and anything needing the user's decision.

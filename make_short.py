@@ -59,7 +59,7 @@ def make(script_path: Path, cfg):
     narration = work / "narration.wav"
     sf.write(narration, np.concatenate(audio), SR)
     out = work / f"{script_path.stem}.mp4"
-    render(scenes, narration, out, cfg)
+    render(scenes, narration, out, cfg, hook_text=data.get("hook_text"))
 
     (work / "credits.txt").write_text("\n".join(credits) + "\n", encoding="utf-8")
     line = image_credit_line(credits)

@@ -9,15 +9,28 @@ Each script is a dramatized story with one continuous thread
 Each scene answers the question left by the previous one. Short sentences,
 suspense before the technical reveal. An accurate but flat script must be rewritten.
 
-## Themed episode
-1. **Hook (0-3 s)**: a date, a place, a problem. Never "Did you know".
-2. **Tension (3-15 s)**: what is at stake, who faces the problem.
-3. **Technical explanation (15-45 s)**: 1 or 2 real technical terms, explained simply.
-4. **Resolution (45-62 s)**: how it was solved or what happened.
-5. **Closing (last 5-8 s)**: a memorable line + a call to follow, worded differently every time
-   (see "Closing" below).
+**The red thread (fil rouge)**: one central question, asked in the hook and answered only at
+the end (who or what caused it, did it work, what saved them). Everything in between moves
+toward that answer and raises the tension (a deadline, a risk, a failed attempt). Shorts: one
+question, one mini-twist in the middle. Long videos: one question for the whole video, a
+recurring "character" (a machine, a team, a bug) and smaller questions opened and closed
+along the way.
 
-## Closing (all episode types)
+## Themed episode (Short, 40-50 s, from 2027-W02)
+1. **Hook (0-2 s)**: the first sentence is 8 words max and opens the central question
+   (a date, a place, a problem, a paradox). Never "Did you know", never a greeting.
+   `hook_text` (2-5 words, big and centred on the first frame) doubles it on screen and
+   is also the cover frame (the Short's thumbnail).
+2. **Tension (2-10 s)**: the stakes in one or two sentences.
+3. **Development (10-38 s)**: 1 or 2 real technical terms, explained simply, one idea per scene,
+   a mini-twist in the middle. Short sentences, no filler, no transition phrases.
+4. **Answer + loop (last 5-8 s)**: the answer to the central question, then a last sentence
+   that runs straight into the first sentence of the script, so the replay feels seamless
+   (e.g. last: "...and that is exactly why" → first: "NASA never trusted a single computer.").
+   No call to action, no "subscribe", no "that's it": the follow invitation goes in the pinned
+   comment and the description.
+
+## Closing (Shorts up to 2027-W01, kept for reference)
 - **Two beats, separated by a breath**: first the story's final line, then a `[pause]` marker,
   then the call to action. Example:
   `"The killer? A switch nobody flipped. [pause] More near-disasters from deep space are coming. Stay close."`
@@ -38,9 +51,29 @@ suspense before the technical reveal. An accurate but flat script must be rewrit
 - **Sources**: at least 2, including one primary source (official release, agency,
   standards body, technical publication). No rumours or leaks.
 - **Date**: check that the event happened in the target month; give the exact date in the description.
-- **Structure**: the announcement (0-5 s) → why it matters (5-20 s) → the technical explanation
-  (20-50 s) → what changes next (50-62 s) → varied closing (last 5-8 s).
+- **Structure**: the announcement (0-2 s, 8 words max) → why it matters (2-10 s) → the technical
+  explanation (10-38 s) → what changes next + loop line (last 5-8 s), as in the themed episode.
 - **Writing**: fully rephrase, never copy sentences from articles. Factual tone,
   no sensationalism, no opinions on political topics.
 - **Images**: never press photos from companies or media. NASA/ESA if relevant,
   otherwise `"image": null` and Pexels keywords in the plan.
+
+## Long video (16:9, 8-12 min)
+Every second must justify staying. Pacing to respect (times for ~10 min, scale to the length):
+1. **Hook (0:00-0:15)**: no intro, no greeting, no chapter card: the story starts on the first frame.
+   Open the central question (the red thread) and keep its answer for later. A strong visual
+   change by second 3.
+2. **Setup (0:15-0:45)**: the stakes (why it matters) and a quick roadmap of what the viewer will
+   see ("In this video, you'll see...").
+3. **Core (0:45 to the climax)**:
+   - something new on screen every 3-5 s (an animation step, a photo, a text); the renderer
+     also adds a slow camera drift, and `make_long.py` reports any static shot over 5 s;
+   - an open loop about every 2 minutes: announce something to come ("as you'll see, even a
+     majority can be wrong"), and pay it off later;
+   - breathing: alternate fast passages with calmer ones for a key concept or an emotion;
+     the music cues (`script.json` "music") follow the same curve, tension where it rises.
+4. **Climax (last 1.5-2 min before the outro)**: the main answer, the lesson promised by the
+   title. Do not drag once it is given.
+5. **Outro bridge (last 10-15 s)**: no "thanks for watching", no long goodbye. Bridge straight to
+   another video of the channel (an existing Short or long video on a linked topic: "That story
+   is right here"), with the right half of the frame left free for YouTube's end screen (5-20 s).
