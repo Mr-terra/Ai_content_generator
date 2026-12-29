@@ -70,8 +70,11 @@ Every second must justify staying. Pacing to respect (times for ~10 min, scale t
      also adds a slow camera drift, and `make_long.py` reports any static shot over 5 s;
    - an open loop about every 2 minutes: announce something to come ("as you'll see, even a
      majority can be wrong"), and pay it off later;
-   - breathing: alternate fast passages with calmer ones for a key concept or an emotion;
-     the music cues (`script.json` "music") follow the same curve, tension where it rises.
+   - breathing: alternate fast passages with calmer ones for a key concept or an emotion.
+   - **music**: 2 or 3 tracks per video at most (frequent changes break immersion), one per act
+     (e.g. mystery and explanation → rising tension → resolution). Change only on a chapter card at
+     a major turn of the story, with a long crossfade (4-5 s); `start` picks the part of a track that
+     fits. Tracks long enough to cover their act without looping.
 4. **Climax (last 1.5-2 min before the outro)**: the main answer, the lesson promised by the
    title. Do not drag once it is given.
 5. **Outro bridge (last 10-15 s)**: no "thanks for watching", no long goodbye. Bridge straight to

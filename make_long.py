@@ -263,6 +263,8 @@ def music_bed(script, marks, total, path):
     cues = sorted(script.get("music") or [], key=lambda m: marks[m["at"]])
     if not cues:
         return None
+    if len({m["track"] for m in cues}) > 3:
+        print("  [!] more than 3 music tracks: frequent changes break immersion (script-structure.md)")
     base = -27
     n_tot = int(total * MUSIC_SR)
     bed = np.zeros((n_tot, 2), dtype=np.float32)
