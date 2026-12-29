@@ -68,14 +68,16 @@ def _norm(w):
 
 
 class TimedScene(Scene):
-    """Scene padded to the narration length, with cue() to sync on spoken words."""
+    """Scene padded to the narration length, with cue() to sync on spoken words.
+
+    The narration length is `voice_len`: Manim overwrites `self.duration` with each animation's run time."""
 
     def setup(self):
-        self.duration, self.words, self._i = 8.0, [], 0
+        self.voice_len, self.words, self._i = 8.0, [], 0
         f = os.environ.get("LF_TIMING")
         if f and Path(f).exists():
             d = json.loads(Path(f).read_text(encoding="utf-8"))
-            self.duration, self.words = d["duration"], d["words"]
+            self.voice_len, self.words = d["duration"], d["words"]
         self.text = os.environ.get("LF_TEXT", "")
 
     def word_time(self, word):
@@ -95,14 +97,14 @@ class TimedScene(Scene):
             self.wait(t - lead - self.time)
 
     def left(self):
-        return max(0.0, self.duration - self.time)
+        return max(0.0, self.voice_len - self.time)
 
     def construct(self):
         self.build()
         if self.left() > 0.02:
             self.wait(self.left())
-        elif self.time > self.duration + 0.5:
-            print(f"[timing] scene runs {self.time - self.duration:.1f} s longer than its narration")
+        elif self.time > self.voice_len + 0.5:
+            print(f"[timing] scene runs {self.time - self.voice_len:.1f} s longer than its narration")
 
     def build(self):
         raise NotImplementedError
@@ -113,7 +115,7 @@ class ChapterCard(TimedScene):
 
     def setup(self):
         super().setup()
-        self.duration = float(os.environ.get("LF_CARD", "2.5"))
+        self.voice_len = float(os.environ.get("LF_CARD", "2.5"))
 
     def build(self):
         num, _, title = self.text.partition("|")
@@ -123,5 +125,5 @@ class ChapterCard(TimedScene):
         g = VGroup(n, line, t).arrange(DOWN, buff=0.35)
         self.play(FadeIn(n, shift=DOWN * 0.3), Create(line), run_time=0.6)
         self.play(Write(t), run_time=0.7)
-        self.wait(max(0.1, self.duration - 1.65))
+        self.wait(max(0.1, self.voice_len - 1.65))
         self.play(FadeOut(g), run_time=0.35)
