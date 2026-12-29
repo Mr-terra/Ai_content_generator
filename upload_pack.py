@@ -7,7 +7,9 @@ Instagram). This avoids developer accounts, API audits and any automated access 
 Usage: .venv/Scripts/python.exe upload_pack.py YYYY-MM
 
 Creates output/upload/YYYY-MM/:
-- the rendered videos, renamed by publishing slot (e.g. "2026-12-01_Tue-18h00_02-ariane-501.mp4");
+- one folder per publishing slot (e.g. "2026-12-01_Tue-18h00/") holding the video named after its
+  title, so the platforms pre-fill the title from the file name. Characters Windows forbids in file
+  names (? : " etc.) are replaced by look-alikes: UPLOAD.md flags those titles to paste by hand;
 - UPLOAD.md: for each video, its slot (channel/publishing.json), title, description and hashtags
   per platform, ready to copy, with a checkbox per platform.
 Once a video is online everywhere, mark it published: archive.py publish YYYY-Www NN
@@ -23,6 +25,17 @@ from zoneinfo import ZoneInfo
 import plan_month
 
 ROOT = Path(__file__).parent
+# Windows forbids these in file names: replace them by look-alike characters.
+LOOKALIKE = {"?": "？", ":": "꞉", '"': "”", "/": "∕", "\\": "⧵", "*": "∗", "<": "‹", ">": "›", "|": "ǀ"}
+
+
+def file_title(title):
+    """Title usable as a Windows file name, and whether it differs from the real title."""
+    title_q = re.sub(r'"([^"]*)"', "“\\1”", title)    # paired quotes become curly quotes
+    name = "".join(LOOKALIKE.get(c, c) for c in title_q).rstrip(" .")
+    return name, name != title
+
+
 DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
 
@@ -72,11 +85,18 @@ def main():
             if when is None:
                 missing.append(f"{week}/{slug} (no slot for episode {ep} in channel/publishing.json)")
                 continue
-            name = f"{when:%Y-%m-%d}_{when:%a}-{when:%H}h{when:%M}_{slug}.mp4"
-            target = out / name
+            d = json.loads(script.read_text(encoding="utf-8-sig"))
+            folder = out / f"{when:%Y-%m-%d}_{when:%a}-{when:%H}h{when:%M}"
+            fname, changed = file_title(d["title"])
+            for old in folder.glob("*.mp4"):          # title changed since the last pack
+                if old.name != fname + ".mp4":
+                    old.unlink()
+            folder.mkdir(exist_ok=True)
+            target = folder / (fname + ".mp4")
             if not target.exists() or target.stat().st_size != video.stat().st_size:
                 shutil.copy2(video, target)
-            d = json.loads(script.read_text(encoding="utf-8-sig"))
+            name = f"{folder.name}/{target.name}"
+            d["_title_changed"] = changed
             credits = video.parent / "credits.txt"
             if credits.exists():
                 from make_short import image_credit_line
@@ -97,7 +117,10 @@ def main():
     for when, week, ep, name, d in entries:
         late = "  ⚠️ slot already past" if when < now else ""
         lines += ["---", "", f"## {when:%a %d %b %Y, %H:%M} — {d['title']}{late}", "",
-                  f"File: `{name}` · {week} episode {ep}", "",
+                  f"File: `{name}` · {week} episode {ep}", ""]
+        if d.pop("_title_changed"):
+            lines += ["⚠️ The file name uses look-alike characters (Windows): paste the real title below.", ""]
+        lines += [
                   " · ".join(f"- [ ] {p}" if i == 0 else f"[ ] {p}" for i, p in enumerate(cfg["platforms"])), ""]
         for platform, fields in captions(d).items():
             if platform not in cfg["platforms"]:

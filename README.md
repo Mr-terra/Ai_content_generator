@@ -141,7 +141,7 @@ src/          voice (voice.py, tts_chatterbox.py, tts_voicebox.py, timing.py), i
 voicebox/     Voicebox (git submodule, optional)
 make_short.py entry point
 archive.py    topic archive: check duplicates, add, sync, mark published
-upload_pack.py monthly upload pack: videos renamed by slot + UPLOAD.md checklist with texts to paste
+upload_pack.py monthly upload pack: one folder per slot, video named after its title + UPLOAD.md checklist with texts to paste
 plan_month.py planning facts for a month (ISO weeks, backlog, closings used); used by the plan-month skill
 .claude/skills/plan-month/  Claude Code skill: the "Plan the month" pipeline
 config.json   technical settings

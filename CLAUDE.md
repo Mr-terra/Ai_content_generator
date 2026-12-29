@@ -101,8 +101,8 @@ Fix and summarize the changes.
 1. Run `.venv/Scripts/python.exe make_short.py weeks/YYYY-Www [weeks/YYYY-Www ...]`.
 2. Report scenes without an image, durations outside the bounds (`config.json`) or errors,
    and propose a fix.
-3. Build the upload pack: `.venv/Scripts/python.exe upload_pack.py YYYY-MM` (videos renamed by
-   slot + `output/upload/YYYY-MM/UPLOAD.md` with the text to paste per platform; slots in
+3. Build the upload pack: `.venv/Scripts/python.exe upload_pack.py YYYY-MM` (one folder per
+   slot, video named after its title so platforms pre-fill it + `output/upload/YYYY-MM/UPLOAD.md` with the text to paste per platform; slots in
    `channel/publishing.json`). The user uploads and schedules by hand with each platform's own
    scheduler: no API, no browser automation (platform terms forbid automated access).
 4. Never publish anything yourself. Once the user confirms publication,
