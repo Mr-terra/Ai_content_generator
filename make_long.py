@@ -511,7 +511,10 @@ def step_assemble(script, work, slug):
             a = sf.read(wav, dtype="float32")[0]
             if len(a) > n + SR * 0.2:
                 print(f"  [!] {clip.name}: video {d:.1f} s shorter than voice {len(a) / SR:.1f} s")
-            a = np.pad(a, (0, max(0, n - len(a))))[:max(n, len(a))]
+                n = len(a)  # keep the words: the clip must be re-rendered
+            # exactly the clip's length: clips hold whole frames, and the leftover milliseconds (silence
+            # at the end of the voice) would add up to a visible picture/sound offset over 30 clips
+            a = np.pad(a, (0, max(0, n - len(a))))[:n]
             words += [(w, s + t, e + t, key) for w, s, e in meta["words"]]
             d = len(a) / SR
         else:
