@@ -43,7 +43,7 @@ Before each workflow, re-read the relevant files in `channel/` and apply them:
 ## Script JSON format
 ```json
 {
-  "title": "Title, 60 characters max, no misleading clickbait",
+  "title": "Title, 60 characters max, no misleading clickbait, no ? : \" / \\ * < > |",
   "description": "2-3 sentences + main sources (+ exact date for a news item)",
   "hashtags": ["#Shorts", "..."],
   "sources": ["https://..."],
@@ -52,6 +52,9 @@ Before each workflow, re-read the relevant files in `channel/` and apply them:
   ]
 }
 ```
+- `title`: also the video's file name in the upload pack (platforms pre-fill the title from it),
+  so it must not contain characters Windows forbids in file names (use a comma instead of a colon,
+  single quotes instead of double quotes, no question mark).
 - `image`: path to a local image (takes priority over `image_query`), otherwise `null`.
 - `image_pick` (optional, integer): take the 2nd, 3rd... result.
 - `image_source` (optional, script or scene): `"pexels"`, `"pixabay"`, `"nasa"` or a list in order
