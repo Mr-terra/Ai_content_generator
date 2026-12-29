@@ -27,8 +27,8 @@ Everything is configurable in `channel/` so you can build your own channel.
 
 ## Installation
 ```powershell
-git clone --recurse-submodules https://github.com/Mr-terra/Ai_short_generator.git
-cd Ai_short_generator
+git clone --recurse-submodules https://github.com/Mr-terra/Ai_content_generator.git
+cd Ai_content_generator
 powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
 Or, in Claude Code: **"Install the project"**.
