@@ -49,6 +49,15 @@
 - Punctuation, not a soundtrack: on the visual event itself, about one every 5 s at most,
   never on top of a key sentence, no comic sounds near serious moments.
 
+## Images: true to the subject and readable (from 2027-W02)
+- Each image shows what the sentence says. No symbolic stand-in that shows another object (a glowing
+  tube for a magnetic core, a hooded hacker for an alarm, bottles for a software flaw): use the real
+  thing, a diagram or an animation (2D/3D) instead.
+- Captions, circles and labels match both the picture and the voice at that very moment. Split the
+  caption when the shot changes (crew in orbit, then landing).
+- Readable on a phone in daylight: no heavy dark veil, subtitles have their own background.
+- No cut-off text inside an image.
+
 ## Lightness and humour
 - A few light touches keep viewers relaxed between tense passages: 3-5 per long video, at most 1
   per Short (optional). The audience is American: dry understatement, deadpan asides, everyday

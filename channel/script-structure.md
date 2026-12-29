@@ -18,7 +18,9 @@ along the way.
 
 ## Themed episode (Short, 40-50 s, from 2027-W02)
 1. **Hook (0-2 s)**: the first sentence is 8 words max and opens the central question
-   (a date, a place, a problem, a paradox). Never "Did you know", never a greeting.
+   with the problem, the threat or the paradox. **Never open on a date** (nor "In 1969..."): the date
+   comes in the second sentence or later ("Seconds from the Moon, the computer starts failing.").
+   Never "Did you know", never a greeting.
    `hook_text` (2-5 words, big and centred on the first frame) doubles it on screen and
    is also the cover frame (the Short's thumbnail).
 2. **Tension (2-10 s)**: the stakes in one or two sentences.
@@ -29,6 +31,9 @@ along the way.
    (e.g. last: "...and that is exactly why" → first: "NASA never trusted a single computer.").
    No call to action, no "subscribe", no "that's it": the follow invitation goes in the pinned
    comment and the description.
+
+**Visual rhythm (Shorts, from 2027-W02)**: the picture changes every 3-4 s (another image, a zoom on
+a detail, an animation step), never one still image for a whole 8 s scene.
 
 ## Closing (Shorts up to 2027-W01, kept for reference)
 - **Two beats, separated by a breath**: first the story's final line, then a `[pause]` marker,
@@ -51,7 +56,7 @@ along the way.
 - **Sources**: at least 2, including one primary source (official release, agency,
   standards body, technical publication). No rumours or leaks.
 - **Date**: check that the event happened in the target month; give the exact date in the description.
-- **Structure**: the announcement (0-2 s, 8 words max) → why it matters (2-10 s) → the technical
+- **Structure**: the announcement (0-2 s, 8 words max, what is at risk, not the date) → why it matters (2-10 s) → the technical
   explanation (10-38 s) → what changes next + loop line (last 5-8 s), as in the themed episode.
 - **Writing**: fully rephrase, never copy sentences from articles. Factual tone,
   no sensationalism, no opinions on political topics.
@@ -78,6 +83,11 @@ Every second must justify staying. Pacing to respect (times for ~10 min, scale t
 4. **Climax (last 1.5-2 min before the outro)**: the main answer, the lesson promised by the
    title. Do not drag once it is given.
 - **Thumbnail promise**: the first 5 s show the subject and the question of the title and thumbnail.
+- **Diagrams in context**: place the schematic inside the machine it belongs to (the computers inside the
+  drawn Shuttle, the part that fails and what its failure does), not only labelled boxes on an empty
+  background. The explanatory diagrams stay; vary their layout from one chapter to the next.
+- **People**: show at least one named engineer, astronaut or operator with a real archive photo.
+- **No empty screen**: the first element of a scene appears within 0.5 s.
 - **Archive footage**: 2-3 short real clips (3-12 s) on the key real moments (launch, landing,
   control room), NASA video library (`video_query`), captioned, sound muted.
 - **Sound effects** (`src/sfx.py`): whooshes rare and strategic, never on every cut: automatic on the
