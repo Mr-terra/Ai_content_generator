@@ -10,7 +10,7 @@ the "Themed Short" part of `channel/script-structure.md`, and `channel/learnings
 Also read the first sentences of the other weeks of the same month (hooks must be unique in a month).
 
 For each script, score 1-5 and say why in one line:
-1. **First sentence**: ≤ 8 words, concrete (a date, a number, an object, a person), creates a question
+1. **First sentence**: ≤ 8 words, concrete (a danger, a number, an object, a person), never opening on a date ("July 1969."), creates a question
    in the first 2 s; no slow context, no "Did you know", no greeting.
 2. **hook_text**: 2-5 words, readable in 1 s, complements (does not repeat) the first sentence and the title.
 3. **Title**: curious but true, ≤ 60 chars, no `? : " / \ * < > |`, does not give the answer away.

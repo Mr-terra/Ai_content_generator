@@ -1,0 +1,22 @@
+{
+  "title": "Example, the Jet That Trusted a Computer",
+  "description": "Short example of the long video format: one 3D shot, one 2D animated machine, one Shorts extract.",
+  "tags": ["example"],
+  "hashtags": ["#Space"],
+  "publish": "Sat 9 Jan 2027, 18:00 (example)",
+  "sources": ["https://www.nasa.gov/centers-and-facilities/armstrong/f-8-digital-fly-by-wire/"],
+  "chapters": [
+    {"title": "The test jet", "blocks": [
+      {"narration": "This jet has no cables between the pilot and the wings. Only a computer. Would you get in?",
+       "visual": {"scene3d": "F8Turn"}}
+    ]},
+    {"title": "The Shuttle", "blocks": [
+      {"narration": "Nine years later, the Space Shuttle left the pad with the same idea on board.",
+       "visual": {"anim": "ShuttleLiftoff"}}
+    ]}
+  ],
+  "shorts": [
+    {"from": "b01", "to": "b02", "title": "Example, a Jet With No Cables", "hook_text": "NO|CABLES",
+     "publish": "Tue 12 Jan 2027, 18:00 (example)", "description": "Example extract.", "hashtags": ["#Shorts"]}
+  ]
+}

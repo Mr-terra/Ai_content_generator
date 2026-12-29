@@ -94,9 +94,14 @@ Claude never publishes anything itself.
   licence question. Whooshes stay rare: act changes and twists only (`"whoosh": true`).
 - **Archive footage** in long videos (`"video_query"`, NASA library, muted, black bars removed).
 - **Voice intensity** per block or scene (`"voice": {"exaggeration": 0.9, "cfg_weight": 0.3}`) for tense moments.
+- **2D and 3D animations**: Manim (`src/manim_kit.py`, machines in `src/machines.py`) and Blender (`src/blender_kit.py`,
+  `src/machines3d.py`), in long videos and in Shorts, synced on the voice, rendered automatically and cached.
+  3D needs Blender: `winget install --id BlenderFoundation.Blender.LTS.4.5 --exact` (without it, everything else works).
+- **Several pictures per Shorts scene** (`"images"`), so the picture changes every 3-4 s.
 - **Pacing check** (`make_long.py ... --steps voice,check`): open question in the first 20 s, never
   2 min without a question or open loop.
-- **Shorts extracts** of a long video (`"shorts"` in script.json, step `shorts`): 9:16, hook, captions.
+- **Shorts extracts** of a long video (`"shorts"` in script.json, step `shorts`): 9:16, hook, captions,
+  delivered in `upload/shorts/` with their publishing dates (`"publish"`).
 - **Feedback loop**: `analytics.py` reads YouTube Studio CSV exports (downloaded by hand into
   `analytics/`), reports weak hooks, packaging and retention drops; lessons go to `channel/learnings.md`,
   which the planner and writers apply.
@@ -111,6 +116,7 @@ Claude never publishes anything itself.
 .venv\Scripts\python.exe make_short.py weeks\2026-W49 --voice am_michael    # try another Kokoro voice
 .venv\Scripts\python.exe make_long.py longform\<slug>                     # long video (16:9, Manim animations)
 .venv\Scripts\python.exe make_long.py longform\<slug> --steps voice,check  # pacing report before rendering
+.venv\Scripts\python.exe -m src.clips longform\example\scenes3d.py F8Turn out.mp4  # try one 2D/3D scene
 .venv\Scripts\python.exe analytics.py                                     # report from YouTube Studio exports
 ```
 Script format: see `CLAUDE.md`, section "Script JSON format".
@@ -119,6 +125,7 @@ Script format: see `CLAUDE.md`, section "Script JSON format".
 - This project: MIT (`LICENSE`).
 - Montserrat font: SIL Open Font License (`assets/fonts/OFL.txt`).
 - Kokoro-82M weights: Apache-2.0.
+- Blender (optional, GPL): a separate program, its renders are yours. 3D machines are drawn by this project's code.
 - NASA images: generally not copyrighted, but check each one (credits in `cache/images/*.txt`).
 - Music: use the YouTube Audio Library or music you own the rights to. No music is shipped.
 - Cloned voices: only your own voice, or one you have written permission to use.
@@ -129,11 +136,11 @@ channel/      channel settings (language, identity, domains, schedule, rules, me
 topics/       topic pool (backlog.md), archive of used topics (archive.md)
 plans/        monthly plans
 weeks/        JSON scripts, one ISO week per folder (local); weeks/example/ is committed
-src/          voice (voice.py, tts_chatterbox.py, timing.py), images and NASA footage (images.py), subtitles (subtitles.py), rendering (render.py), sound effects (sfx.py)
+src/          voice (voice.py, tts_chatterbox.py, timing.py), images and NASA footage (images.py), subtitles (subtitles.py), rendering (render.py), sound effects (sfx.py), 2D/3D animated clips (clips.py, manim_kit.py, machines.py, blender_kit.py, machines3d.py)
 make_short.py entry point (Shorts)
 make_long.py  long videos: voice, pacing check, Manim animations (src/manim_kit.py), photos and footage, sound effects, chapters, captions .srt, 3 thumbnails (src/thumbnail.py), upload folder, Shorts extracts
 analytics.py  report from YouTube Studio CSV exports (analytics/, local) -> channel/learnings.md
-longform/     long video scripts + scenes.py (local)
+longform/     long video scripts + scenes.py + scenes3d.py (local); longform/example/ is committed
 archive.py    topic archive: check duplicates, add, sync, mark published
 upload_pack.py monthly upload pack: one folder per slot, video named after its title + UPLOAD.md checklist with texts to paste
 plan_month.py planning facts for a month (ISO weeks, backlog, closings used); used by the plan-month skill

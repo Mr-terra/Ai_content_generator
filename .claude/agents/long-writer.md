@@ -1,6 +1,6 @@
 ---
 name: long-writer
-description: Researches, writes and smoke-tests one long video (longform/<slug>/script.json + scenes.py) following the write-long skill. Give it the topic, the slug and the validated title/outline.
+description: Researches, writes and smoke-tests one long video (longform/<slug>/script.json + scenes.py, scenes3d.py for 3D shots) following the write-long skill. Give it the topic, the slug and the validated title/outline.
 model: sonnet
 tools: Read, Write, Edit, Bash, Glob, Grep, WebSearch, WebFetch
 skills:

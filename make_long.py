@@ -10,6 +10,7 @@ Inputs in longform/<slug>/ (channel content, stays local):
   script.json : title, description, tags, sources, chapters[{title, blocks[{narration, visual}]}],
                 thumbnails (src/thumbnail.py). visual = {"anim": "SceneName"} (class in scenes.py)
                 or a photo {"image": path | "image_query": q, "image_source": ..., "caption": ..., "fit": "contain"}
+                or a 3D shot {"scene3d": "SceneName"} (Blender, class in scenes3d.py, 5-10 s, 2-3 per video)
                 or archive footage {"video": path | "video_query": q (NASA), "video_pick": n, "start": s, "caption": ...}
                 Optional block keys: "voice" {"exaggeration", "cfg_weight"} (delivery of that block),
                 "whoosh": true (a whoosh on the cut into this block: the twist, a big turn; rare),
@@ -18,11 +19,13 @@ Inputs in longform/<slug>/ (channel content, stays local):
                 Optional script keys: "music" cues, "music_db", "sfx_auto" (default true: whoosh on the
                 chapter cards where a music cue starts, i.e. act changes), "sfx_db", "pinned_comment", "series", "end_screen",
                 "shorts" [{"from": "b20", "to": "b21", "title", "hook_text", "description", "hashtags"}].
+                Optional "publish" (script and each of its "shorts"): date printed in UPLOAD.md / SHORTS.md.
   scenes.py   : one TimedScene per "anim" (src/manim_kit.py); self.sfx("pop") adds a sound effect
+  scenes3d.py : one Scene3D per "scene3d" (src/blender_kit.py), only if the video has 3D shots
 Steps: voice -> check (pacing, before the long renders) -> anim (Manim, chapter cards) -> photo (photos
        and footage) -> assemble (video, sound effects, captions .srt, chapters, pacing check) -> thumbs
        -> pack (output/longform/<slug>/upload/: "<title>.mp4", thumbnails, captions, UPLOAD.md)
-       -> shorts (9:16 extracts of the best moments, output/longform/<slug>/shorts/)
+       -> shorts (9:16 extracts of the best moments, output/longform/<slug>/upload/shorts/)
 """
 import argparse
 import hashlib
@@ -35,6 +38,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
+
+from src.clips import NO_BLENDER, blender_clip, blender_exe, has_scene, manim_clip
 
 ROOT = Path(__file__).resolve().parent
 W, H, FPS = 1920, 1080, 30
@@ -115,21 +120,6 @@ def step_voice(script, work, cfg, only, force):
 
 
 # ---------- animations ----------
-def _manim(scene_file, scene, out, env_extra, media):
-    sidecar = out.with_suffix(".sfx.json")
-    sidecar.unlink(missing_ok=True)
-    env = dict(os.environ, PYTHONPATH=str(ROOT), LF_SFX=str(sidecar), **env_extra)
-    cmd = [sys.executable, "-m", "manim", "render", "--resolution", f"{W},{H}", "--frame_rate", str(FPS),
-           "--media_dir", str(media), "--disable_caching", "-v", "WARNING", "-o", out.stem, str(scene_file), scene]
-    r = subprocess.run(cmd, env=env, capture_output=True, text=True, cwd=ROOT)
-    found = list(Path(media).rglob(f"{out.stem}.mp4"))
-    if r.returncode or not found:
-        return f"{scene}: FAILED\n{r.stderr[-1500:]}"
-    shutil.move(str(found[0]), out)
-    notes = [l for l in (r.stdout + r.stderr).splitlines() if l.startswith(("[cue]", "[timing]", "[safe]"))]
-    return f"{scene}: ok" + ("".join(f"\n    {n}" for n in notes))
-
-
 def step_anim(script, folder, work, only, force, jobs):
     clips, media = work / "clips", work / "manim_media"
     clips.mkdir(parents=True, exist_ok=True)
@@ -149,8 +139,43 @@ def step_anim(script, folder, work, only, force, jobs):
             tasks.append((folder / "scenes.py", b["visual"]["anim"], out, {"LF_TIMING": str(meta)}))
     print(f"  rendering {len(tasks)} animation(s), {jobs} at a time")
     with ThreadPoolExecutor(jobs) as ex:
-        for i, res in enumerate(ex.map(lambda t: _manim(*t, media / t[2].stem), tasks)):
+        for i, res in enumerate(ex.map(lambda t: manim_clip(*t, media / t[2].stem, (W, H), FPS), tasks)):
             print(f"  [{i + 1}/{len(tasks)}] {res}")
+    _step_3d(script, folder, work, only, force)
+
+
+def _step_3d(script, folder, work, only, force):
+    """3D shots, one at a time (single GPU). Same cache rules as the animations."""
+    src, tasks = folder / "scenes3d.py", []
+    for bid, _, b in blocks_of(script):
+        if "scene3d" not in b["visual"] or (only and bid not in only):
+            continue
+        out = clip_path(work, bid, b)
+        if force or not (out.exists() and out.stat().st_mtime > src.stat().st_mtime):
+            tasks.append((bid, b["visual"]["scene3d"], out))
+    if tasks and not blender_exe():
+        raise SystemExit(f"  [!] {NO_BLENDER}")
+    for i, (bid, scene, out) in enumerate(tasks):
+        print(f"  [3D {i + 1}/{len(tasks)}] {bid} "
+              + blender_clip(src, scene, out, voice_files(work, bid)[0], (W, H), FPS), flush=True)
+
+
+def check_3d(script, folder, work):
+    """Problems of the 3D shots that can be seen before the long renders."""
+    shots = [(bid, b["visual"]["scene3d"]) for bid, _, b in blocks_of(script) if "scene3d" in b["visual"]]
+    if not shots:
+        return
+    if not blender_exe():
+        print(f"  [!] {NO_BLENDER}")
+    if len(shots) > 3:
+        print(f"  [!] {len(shots)} 3D shots: 2-3 per video is enough, diagrams explain better")
+    for bid, scene in shots:
+        dur = json.loads(voice_files(work, bid)[0].read_text(encoding="utf-8"))["duration"]
+        if not has_scene(folder / "scenes3d.py", scene):
+            print(f"  [!] {bid}: class {scene} not found in {folder / 'scenes3d.py'}")
+        if dur > 12:
+            print(f"  [!] {bid}: 3D shot of {dur:.1f} s (aim for 5-10 s: split the block)")
+    print(f"  3D shots: {len(shots)} ({', '.join(f'{b} {s}' for b, s in shots)})")
 
 
 # ---------- photos and footage ----------
@@ -256,6 +281,11 @@ def step_photo(script, work, only, force):
     for bid, _, b in blocks_of(script):
         v = b["visual"]
         if "anim" in v:
+            continue
+        if "scene3d" in v:  # rendered by step_anim; models from outside leave a credit
+            side = clip_path(work, bid, b).with_suffix(".credit.txt")
+            if side.exists():
+                credits += [f"{bid}: {l}" for l in side.read_text(encoding="utf-8").splitlines() if l]
             continue
         if "video" in v or "video_query" in v:
             src = ROOT / v["video"] if v.get("video") else fetch_video(v["video_query"], ROOT / "cache/videos",
@@ -432,7 +462,7 @@ def pacing_report(script, marks, words, total):
     return warn
 
 
-def step_check(script, work):
+def step_check(script, work, folder):
     """Pacing check on the voice alone (before the long renders): clips last as long as their voice."""
     marks, words, t = {}, [], 0.0
     for ci, _ in enumerate(script["chapters"]):
@@ -445,6 +475,7 @@ def step_check(script, work):
                 marks[bid] = (t, t + meta["duration"])
                 t += meta["duration"]
     pacing_report(script, marks, words, t)
+    check_3d(script, folder, work)
 
 
 def sfx_events(script, pieces, marks, words):
@@ -589,6 +620,8 @@ def step_pack(script, work, folder):
                                    " ".join(script.get("hashtags", []))] if x)
     md = [f"# {script['title']}", "",
           "Long video (16:9). Upload by hand on YouTube Studio (no API, no automation).", ""]
+    if script.get("publish"):
+        md += [f"**Publish: {script['publish']}**", ""]
     if changed:
         md += ["⚠️ The file name uses look-alike characters (Windows): paste the real title below.", ""]
     md += ["## Title", "", script["title"], "", "## Description", "", "```", desc, "```", "",
@@ -609,10 +642,11 @@ def step_pack(script, work, folder):
            "- [ ] Paste the description (chapters included) and the tags.",
            "- [ ] Altered or synthetic content: answer as the platform asks for an AI voice-over.",
            "- [ ] Link related Shorts to this video (Short > Related video) once it is public"
-           + (" (extracts in ../shorts/, SHORTS.md)." if script.get("shorts") else "."),
+           + (" (extracts in shorts/, SHORTS.md)." if script.get("shorts") else "."),
            "- [ ] Pinned comment posted and pinned." if script.get("pinned_comment") else None,
            f"- [ ] Added to the playlist \"{script['series']}\"." if script.get("series") else None,
            "- [ ] End screen: subscribe + the video named above." if script.get("end_screen") else None,
+           f"- [ ] Schedule it: {script['publish']}." if script.get("publish") else
            "- [ ] Pick the date and time (channel/publishing.json: 21:00 Europe/Paris)."]
     (up / "UPLOAD.md").write_text("\n".join(l for l in md if l is not None) + "\n", encoding="utf-8")
     print(f"  [OK] upload folder: {up}")
@@ -637,8 +671,8 @@ def step_shorts(script, work, slug, cfg):
         print('  no "shorts" in script.json: nothing to extract')
         return
     tl = json.loads((work / "timeline.json").read_text(encoding="utf-8"))
-    video, out_dir = work / f"{slug}.mp4", work / "shorts"
-    out_dir.mkdir(exist_ok=True)
+    video, out_dir = work / f"{slug}.mp4", work / "upload" / "shorts"  # everything to post in one folder
+    out_dir.mkdir(parents=True, exist_ok=True)
     for old in out_dir.glob("*.mp4"):
         old.unlink()
     font = ImageFont.truetype(str(ROOT / cfg["font"]), cfg["font_size"])
@@ -693,6 +727,7 @@ def step_shorts(script, work, slug, cfg):
             raise RuntimeError(f"FFmpeg failed on short {n}")
         print(f"  short {n}: {out.name} ({dur:.1f} s, {it['from']}-{it.get('to', it['from'])})")
         md += ["---", "", f"## {n:02d} — {it['title']}", "", f"File: `{out.name}` · {dur:.0f} s", "",
+               *([f"**Publish: {it['publish']}**", ""] if it.get("publish") else []),
                "Description:", "```", (it.get("description", "") + f"\n\nFull story: {script['title']}").strip(),
                "```", "Hashtags: " + " ".join(it.get("hashtags", ["#Shorts"])), "",
                "- [ ] Uploaded as a Short · [ ] Related video = the long video · [ ] TikTok · [ ] Reels", ""]
@@ -722,7 +757,7 @@ def main():
     if "voice" in steps:
         step_voice(script, work, cfg, args.only, args.force)
     if "check" in steps:
-        step_check(script, work)
+        step_check(script, work, folder)
     if "anim" in steps:
         step_anim(script, folder, work, args.only, args.force, args.jobs)
     if "photo" in steps:

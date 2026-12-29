@@ -4,6 +4,7 @@ Manim Community Edition (MIT). A video's `scenes.py` does `from src.manim_kit im
 one TimedScene per animated block. make_long.py renders each scene with the env vars:
   LF_TIMING : JSON file {"duration": s, "words": [[word, start, end], ...]} of the block's voice
   LF_TEXT   : free text for generic scenes (ChapterCard: "3|Four computers, one vote")
+  LF_PORTRAIT: "1" for a 9:16 render (Shorts: use ShortScene), LF_HOOK: seconds the hook text is shown
   LF_SFX    : JSON file where the scene writes its sound effects [[time, name, db], ...]
 Inside build(), `self.sfx("pop")` places a sound effect (src/sfx.py) at the current time, so it
 lands exactly on the animation that follows; make_long.py mixes them into the final video.
@@ -27,6 +28,8 @@ FONT, FONT_BIG = "Montserrat", "Anton"
 BG, PANEL = "#0C111C", "#162033"
 GOLD, CYAN, WHITE_, GREY_, RED_, GREEN_ = "#FFC23D", "#5AC8E6", "#F0F0F0", "#5A6270", "#FF5A5A", "#5AE68C"
 config.background_color = BG
+if os.environ.get("LF_PORTRAIT"):
+    config.frame_height, config.frame_width = 16.0, 9.0
 
 
 def T(text, size=32, color=WHITE_, font=FONT):
@@ -142,6 +145,36 @@ class TimedScene(MovingCameraScene):
 
     def build(self):
         raise NotImplementedError
+
+
+class ShortScene(TimedScene):
+    """9:16 scene of a Short (frame 9 x 16 units, 120 px per unit). The subtitles are burned in around
+    y = -2.2 and the platform's buttons sit at the bottom and on the right: keep the subject inside
+    BOX, `stage()` puts it there. The background may fill the whole frame.
+    First scene of a Short with a hook text: the hook covers BOX until `self.hook_time` (seconds):
+    let the subject arrive after it."""
+    MARGIN, DRIFT = 1.0, 0.02
+    BOX = (-3.9, 3.5, -0.7, 6.2)  # left, right, bottom, top
+
+    def setup(self):
+        super().setup()
+        self.hook_time = float(os.environ.get("LF_HOOK") or 0)
+
+    def stage(self, mob, fill=1.0):
+        """Scale and move `mob` so it fills BOX (times `fill`), above the subtitles."""
+        l, r, b, t = self.BOX
+        mob.scale(fill * min((r - l) / mob.width, (t - b) / mob.height))
+        return mob.move_to(((l + r) / 2, (b + t) / 2, 0))
+
+    def _check_safe(self):
+        seen = self.__dict__.setdefault("_unsafe", set())
+        l, r, b, t = self.BOX
+        for m in self.mobjects:
+            for sub in m.get_family():
+                if isinstance(sub, Text) and sub.text not in seen and sub.get_fill_opacity() > 0.05:
+                    if sub.get_left()[0] < l or sub.get_right()[0] > r or sub.get_bottom()[1] < b or sub.get_top()[1] > t:
+                        seen.add(sub.text)
+                        print(f"[safe] text outside the Shorts safe box: {sub.text[:40]!r}")
 
 
 class ChapterCard(TimedScene):

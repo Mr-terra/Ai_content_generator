@@ -4,13 +4,15 @@
 """
 import argparse
 import json
+import time
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
 
+from src.clips import animated, short_clip
 from src.images import credit_of, fetch_image
-from src.render import render
+from src.render import HOOK_TIME, render
 from src.voice import SR, strip_markers, synth, with_overrides
 
 
@@ -31,23 +33,40 @@ def make(script_path: Path, cfg):
         dur, words = synth(sc["narration"], with_overrides(cfg, sc.get("voice")), wav)
         audio.append(sf.read(wav, dtype="float32")[0])
 
-        img = Path(sc["image"]) if sc.get("image") else None
-        if img is None and sc.get("image_query"):
-            try:
-                img = fetch_image(sc["image_query"], sources_of(sc, script_sources),
-                                  Path("cache/images"), sc.get("image_pick", 0), sc.get("image_type", "photo"))
-            except Exception as e:
-                print(f"  [!] Scene {i}: image not found ({e})")
-        if img is None:
-            print(f"  [!] Scene {i}: no image, dark background used")
-        else:
-            c = credit_of(img)
-            credits.append(f"Scene {i}: {c.get('Source', 'local file')} — {c.get('Author', '-')} — "
-                           f"{c.get('Page', img)} — {c.get('Title', '')}")
-            if c:
-                print(f"  Scene {i}: image {c.get('Source')} ({c.get('Title', '')[:50]})")
-        scenes.append({"text": strip_markers(sc["narration"]), "duration": dur, "image": img, "words": words,
-                       "whoosh": sc.get("whoosh", False)})
+        clip, imgs = None, []
+        if animated(sc):  # 2D/3D animation instead of an image (src/clips.py)
+            hook = HOOK_TIME if i == 0 and data.get("hook_text") else 0.0
+            if hook:
+                print("  [!] Scene 0 is animated under the hook text: the subject must arrive after it")
+            t0 = time.time()
+            clip, res = short_clip(script_path, sc, dur, words, (cfg["width"], cfg["height"]), cfg["fps"], hook)
+            print(f"  Scene {i}: animation {res} [{time.time() - t0:.0f} s]")
+            if clip is None:
+                print(f"  [!] Scene {i}: animation failed, image used instead")
+            elif clip.with_suffix(".credit.txt").exists():
+                credits += [f"Scene {i}: {l}" for l in
+                            clip.with_suffix(".credit.txt").read_text(encoding="utf-8").splitlines() if l]
+
+        for e in [] if clip else sc.get("images") or [sc]:  # "images": 2-3 pictures one after the other
+            img = Path(e["image"]) if e.get("image") else None
+            if img is None and e.get("image_query"):
+                try:
+                    img = fetch_image(e["image_query"], sources_of(e, sources_of(sc, script_sources)),
+                                      Path("cache/images"), e.get("image_pick", 0),
+                                      e.get("image_type", sc.get("image_type", "photo")))
+                except Exception as err:
+                    print(f"  [!] Scene {i}: image not found ({err})")
+            if img is None:
+                print(f"  [!] Scene {i}: no image, dark background used")
+            else:
+                c = credit_of(img)
+                credits.append(f"Scene {i}: {c.get('Source', 'local file')} — {c.get('Author', '-')} — "
+                               f"{c.get('Page', img)} — {c.get('Title', '')}")
+                if c:
+                    print(f"  Scene {i}: image {c.get('Source')} ({c.get('Title', '')[:50]})")
+            imgs.append((img, e.get("cue") if e is not sc else None))
+        scenes.append({"text": strip_markers(sc["narration"]), "duration": dur, "images": imgs, "words": words,
+                       "whoosh": sc.get("whoosh", False), "clip": clip})
         print(f"  Scene {i}: {dur:.1f} s")
 
     total = sum(s["duration"] for s in scenes)

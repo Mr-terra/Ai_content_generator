@@ -20,6 +20,7 @@ Input: a week label `YYYY-Www`. Work on that week only.
    - 8-10 scenes, 100-125 words (exclude `[pause]`), one continuous story around one central
      question (script-structure.md "red thread"): asked in the first sentence, a mini-twist in
      the middle, tension rising (risk, deadline, failed attempt), answered only in the last seconds;
+   - never open on a date ("July 1969."): start on the danger, the oddity or the object, the date comes later;
    - first sentence ≤ 8 words + `hook_text` (2-5 words, shown big on the first frame, cover frame);
      start from the plan's working title and hook_text idea (packaging first), improve if you can;
    - a named person and their decision when the sources allow it (facts only, no invented quotes);
@@ -27,6 +28,13 @@ Input: a week label `YYYY-Www`. Work on that week only.
      true (editorial-rules.md "Titles and thumbnails"): tease the twist, hide the answer, never invent;
    - ending = the answer + a loop line that flows into the first sentence; no call to action;
    - hooks varied across the week (no two hooks starting the same way);
+   - each image shows what the sentence says (editorial-rules.md "Images"), and the picture changes every
+     3-4 s: for a longer scene use `"images"` (2-3 entries, `"cue"` word if useful) or an animation;
+   - `"anim"` / `"scene3d"` when it shows what a photo cannot (a mechanism, a failure, a motion) or when no good
+     real image exists: usually 0-2 scenes per Short, no quota; real photos for real people, places, events.
+     Code in `NN-slug_anim.py` (`ShortScene`) or `NN-slug_3d.py` (`Scene3D`) beside the script, subject in the
+     safe box (`self.stage()`, `self.orbit()`), not on scene 0; keep an `image_query` as a fallback.
+     Try it: `.venv/Scripts/python.exe -m src.clips <file> <Class> output/preview/x.mp4 --short`;
    - `image_query` per scene (see channel/media.md); space scripts `"image_source": ["nasa","pixabay","pexels"]`;
    - `"sfx": true` (impact under the hook) and `"whoosh": true` on the mini-twist scene only
      (1-2 per Short, never every cut), `"series"` (from the plan) and

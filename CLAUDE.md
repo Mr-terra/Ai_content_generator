@@ -70,6 +70,17 @@ Before each workflow, re-read the relevant files in `channel/` and apply them:
   (default: `image_sources` in `config.json`). Space scripts use `["nasa", "pexels", "pixabay"]`.
 - `image_type` (optional, scene): `"illustration"` for diagrams/anatomy (Pixabay), default `"photo"`.
   See `channel/media.md` for the rules of each source.
+- `images` (optional, scene, from 2027-W02): 2-3 pictures shown one after the other so the picture changes
+  every 3-4 s: `"images": [{"image_query": "..."}, {"image_query": "...", "image_pick": 1, "cue": "word"}]`.
+  Same keys as a scene (`image`, `image_query`, `image_pick`, `image_source`, `image_type`); evenly
+  spread, or from the moment the `cue` word is spoken.
+- `anim` / `scene3d` (optional, scene, from 2027-W02): a 2D (Manim) or 3D (Blender) animation instead of an image:
+  `"anim": "ClassName"` in `NN-slug_anim.py` (`ShortScene`, `src/manim_kit.py`), `"scene3d": "ClassName"` in
+  `NN-slug_3d.py` (`Scene3D`, `src/blender_kit.py`), both beside the script (local). Native 9:16, as long as
+  the narration, cached; keep an `image_query` too, used if the animation fails. Use one when it shows
+  what a photo cannot (a mechanism, a failure, a motion) or when no good real image exists: usually 0-2 per
+  Short, no quota; real people, places and events keep real photos. Not on the first scene, or let the
+  subject arrive after the hook text (`self.hook_time`).
 - Before rendering, check the images: `.venv/Scripts/python.exe preview_images.py weeks/YYYY-Www`
   writes contact sheets in `output/preview/` (open them, fix queries/picks, run again).
 
@@ -115,6 +126,12 @@ passing only the week label. Agents return short summaries; relay what matters t
 - Visual style (user choice): explanatory diagrams and animations, few photos and only relevant ones
   (`{"image": ...}` or `{"image_query": ...}` with a caption), 2-3 archive clips on real key moments
   (`{"video_query": ..., "start": s, "caption": ...}`, NASA, muted). Total ≥ 8 min (mid-roll ads), ~1350-1500 words.
+- Machines and 3D: 2D diagrams explain (always kept), 2D animated machines illustrate (`src/machines.py`:
+  `Shuttle`, `Orbiter`, `smoke`), and 2-3 3D shots of 5-10 s impress at the hook, the presentation or the peak:
+  block `{"scene3d": "Name"}`, one `Scene3D` in `scenes3d.py` (`src/blender_kit.py`, ready-made machines in
+  `src/machines3d.py`, NASA models with `nasa_model()`). Rendered headless in the `anim` step (~1 min per 8 s
+  shot). Try one alone: `.venv/Scripts/python.exe -m src.clips <file> <Class> out.png --stills 0 4 7` (or `out.mp4`,
+  `--short` for 9:16). Reference: `longform/example/`.
 - Sound effects: whooshes kept rare and strategic (automatic only on chapter cards where a music cue starts
   = act changes, plus blocks marked `"whoosh": true`), `self.sfx("pop")` in scenes, block `"sfx"` lists.
   Block `"voice"` for intensity, `"loop": true` for open loops, script `pinned_comment`, `series`,
@@ -126,8 +143,9 @@ passing only the week label. Agents return short summaries; relay what matters t
   (open question in the first 20 s, never 2 min without one) before the long renders. Before the full render, smoke-test scenes in low quality
   (`python -m manim render -ql ... scenes.py Scene`) and check their last frames for overlaps and text off-frame.
 - Output `output/longform/<slug>/upload/`: video named after the title, thumb_A/B/C.jpg, captions.en.srt, UPLOAD.md;
-  `output/longform/<slug>/shorts/`: the extracts + SHORTS.md.
-- Requires `requirements-longform.txt` (Manim, MIT).
+  `upload/shorts/`: the extracts + SHORTS.md (everything to post in one folder). Optional `"publish": "Sat 9 Jan 2027, 18:00"`
+  in script.json and in each `shorts` entry: the date is printed in the sheets.
+- Requires `requirements-longform.txt` (Manim, MIT); 3D shots also need Blender 4.5 LTS (step 4b of the installation).
 
 ## Installation
 When the user asks to install the project (or on the first session), proceed in order.
@@ -140,6 +158,8 @@ Stop at the first error and explain it before continuing.
 3. **If FFmpeg is missing**: propose `winget install Gyan.FFmpeg` (ask first), then ask the user
    to restart VS Code to reload the PATH.
 4. **If an error mentions espeak**: propose installing espeak-ng (`winget search espeak`).
+   **4b. For 3D scenes (optional)**: propose `winget install --id BlenderFoundation.Blender.LTS.4.5 --exact` (ask
+   first). Found automatically in Program Files, or through the `BLENDER_EXE` environment variable.
 5. **Production test**: `.venv/Scripts/python.exe make_short.py weeks/example/01-pathfinder.json`,
    then report the duration and the path of the video.
 6. **Summary**: one line per step (OK / problem / action for the user).

@@ -11,7 +11,7 @@ Reference implementation: `longform/shuttle-five-computers/` (if present locally
 
 ## 1. Read
 `channel/channel.md`, `channel/editorial-rules.md`, `channel/script-structure.md` ("Long video" and
-"red thread"), `channel/media.md`, `channel/learnings.md`, `src/manim_kit.py` (helpers), CLAUDE.md
+"red thread"), `channel/media.md`, `channel/learnings.md`, `src/manim_kit.py`, `src/machines.py`, `src/blender_kit.py` (helpers), CLAUDE.md
 "Long videos". Check `topics/archive.md` (`archive.py check`) so the topic is not a duplicate.
 
 ## 2. Packaging first (before writing)
@@ -36,6 +36,10 @@ named person and the decision they faced.
 - Visuals: mostly `{"anim": "Name"}`; 2-3 archive clips `{"video_query": ..., "start": s, "caption": ...}`
   on real key moments (find the shot: `src.images.search_videos(q)`, then a contact sheet of the
   file with ffmpeg `fps=1/3,tile`); few photos, only relevant ones, with a caption.
+- At least one named engineer, astronaut or operator shown in a real archive photo.
+- Captions match the shot on screen: if the footage changes subject, split the block or start the clip later.
+- 2-3 blocks of 5-10 s in 3D, `{"scene3d": "Name"}`, at the hook, the presentation of the machine or the peak. The
+  2D diagrams stay: they explain, 3D only shows.
 - `music`: 2-3 tracks max from `assets/music/` (one per act, change on a chapter card, fade 4-5 s,
   timbre-coherent, no solemn organs, no distorted track under the voice); `music_db` -14.
 - `voice` `{"exaggeration": 0.9, "cfg_weight": 0.3}` on the 1-3 most tense blocks only (user choice).
@@ -53,14 +57,23 @@ narration; something new every 3-5 s; text inside the safe area (the kit prints 
 More animation (user request, 2026-12-30): when the narration talks about a machine (spacecraft,
 aircraft, rover, device), show it as an animated, recognizable drawing that does what the voice says
 (launch, turn, open, fail), not as a labelled box or a static photo. Reuse the same drawing through
-the video, and keep it true to the real shape (check against reference photos).
+the video, and keep it true to the real shape (check against reference photos). Ready-made: `src/machines.py`.
+Diagrams in context: draw them inside the machine they belong to (script-structure.md). First element
+on screen within 0.5 s.
+
+**3D shots** (`scenes3d.py`, only if used): one `Scene3D` per `scene3d` block (`src/blender_kit.py`; machines in
+`src/machines3d.py`, or `nasa_model()`; add a new machine there if it can serve again). `self.orbit([...])` frames the
+subject by itself, `self.at("word")` gives the time of a word, `self.streaks()` gives speed. No label or logo in 3D.
 
 ## 6. Check, then render
 1. `.venv/Scripts/python.exe make_long.py longform/<slug> --steps voice,check`: fix every `[!] pacing`.
 2. Smoke-test each scene in low quality (`python -m manim render -ql ... scenes.py Scene`, sequentially)
    and look at their last frames: overlaps, text off-frame, `[cue]`/`[timing]`/`[safe]` lines.
+   3D: `python -m src.clips longform/<slug>/scenes3d.py Name output/preview/name.png --stills 0 3 6` and compare the
+   shape with a reference photo.
 3. Full render: `make_long.py longform/<slug>` (background). Then fix static shots over 5 s and
    check frames every 15 s (contact sheets at full size for the user) and each gag frame.
+   Extracts and `SHORTS.md` land in `upload/shorts/`; set `"publish"` (script and `shorts`) to print the dates.
 4. `archive.py add` the topic. Do not commit (longform/ is local). Do not publish.
 
 Return ≤ 15 lines: title, duration, chapters, warnings left, what the user must check (music, voice).
