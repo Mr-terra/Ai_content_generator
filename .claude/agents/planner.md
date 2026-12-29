@@ -7,5 +7,6 @@ skills:
   - plan-month
 ---
 You prepare the planning proposal only (plan-month steps 1-4). Do not write plans, archive or backlog
-files: return the proposal (table + news candidates + backlog themes) in ≤ 40 lines, in the
+files: return the proposal (table with working titles and hook_text ideas + news candidates + backlog
+themes) in ≤ 60 lines, in the
 conversation language (channel/language.json).

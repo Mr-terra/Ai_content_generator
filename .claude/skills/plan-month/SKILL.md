@@ -13,8 +13,11 @@ Project pipeline for the CLAUDE.md workflow "Plan the month". Talk to the user i
    (a week belongs to the month holding its Thursday), the scripts already written, the backlog
    themes with archived topics flagged (`topics/archive.md`), the backlog health and the closings already used.
 2. Re-read `channel/channel.md`, `channel/domains.md`, `channel/schedule.md`,
-   `channel/editorial-rules.md`, `channel/script-structure.md`.
-   If one is empty or missing, stop and ask the user to fill it.
+   `channel/editorial-rules.md`, `channel/script-structure.md`, and `channel/learnings.md`
+   (what the channel's own numbers say: favour the themes, hooks and formats that worked).
+   If one of the channel files is empty or missing, stop and ask the user to fill it.
+   If `analytics/` holds exports newer than the last `analytics/report-*.md`, suggest running the
+   update-learnings skill first.
 
 ## 2. Themes and topics
 - One theme per ISO week, 6 themed topics (episodes 01-06, Monday-Saturday) per `channel/schedule.md`.
@@ -30,6 +33,14 @@ Project pipeline for the CLAUDE.md workflow "Plan the month". Talk to the user i
   sources likely to exist (`channel/editorial-rules.md`), and a **central question** that can be
   asked in the first sentence and held until the last seconds (the red thread,
   `channel/script-structure.md`). Swap topics that are thin or have no real question.
+- **Packaging first** (editorial-rules.md): for each topic write a working title (≤ 60 chars,
+  curious but true) and a `hook_text` idea (2-5 words). If neither makes you want to click, change
+  the angle or the topic. Prefer counter-intuitive angles and a named person facing a decision.
+- **Demand and timing**: one WebSearch per theme (standard) for anniversaries of the events in the
+  publishing month, related news or launches, and what people ask about the subject; put the
+  timely topics on the matching date.
+- **Series**: give each week theme a series name (reused across months when the theme returns),
+  e.g. "When Computers Saved the Mission"; it becomes the YouTube playlist.
 - If the backlog drops under 5 themes after this month, propose new themes (6 topics each, same
   format, domain in parentheses) to add to `topics/backlog.md`.
 
@@ -42,7 +53,8 @@ Project pipeline for the CLAUDE.md workflow "Plan the month". Talk to the user i
 
 ## 4. Propose, then wait
 Present to the user, in `conversation_language`, compactly:
-- a table: week, dates, theme, domain, the 6 topics (advanced flagged);
+- a table: week, dates, theme, series, domain, the 6 topics (advanced flagged) with their working
+  title and hook_text idea, and the timely hook if any;
 - the news candidates (numbered) with a suggested pick per Sunday;
 - new backlog themes, if any.
 **Wait for validation before writing any file.**
@@ -51,7 +63,8 @@ Present to the user, in `conversation_language`, compactly:
 1. Write `plans/YYYY-MM.md` (keep what already exists in it, e.g. finished scripts' notes and the
    "Closings used" table). Per week: theme, dates, then for each episode a header
    `### NN — title` with the target file `weeks/YYYY-Www/NN-slug.json` and the fields
-   "Central question" (one line, from the quick-check), then "Facts to check", "Dropped",
+   "Central question" (one line, from the quick-check), "Working title", "hook_text idea" and
+   "Series" (from the proposal), then "Facts to check", "Dropped",
    "Concepts explained" left as `_to fill when writing_`.
    Add "Images to look for" where NASA has nothing relevant.
 2. Archive every planned topic (themed and news):

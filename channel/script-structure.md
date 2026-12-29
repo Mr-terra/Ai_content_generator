@@ -77,6 +77,17 @@ Every second must justify staying. Pacing to respect (times for ~10 min, scale t
      fits. Tracks long enough to cover their act without looping.
 4. **Climax (last 1.5-2 min before the outro)**: the main answer, the lesson promised by the
    title. Do not drag once it is given.
+- **Thumbnail promise**: the first 5 s show the subject and the question of the title and thumbnail.
+- **Archive footage**: 2-3 short real clips (3-12 s) on the key real moments (launch, landing,
+  control room), NASA video library (`video_query`), captioned, sound muted.
+- **Sound effects** (`src/sfx.py`): automatic whoosh on cards and cuts; `self.sfx(...)` in scenes on
+  appearances, alarms and gags.
+- **Voice**: `"voice": {"exaggeration": 0.7, "cfg_weight": 0.3}` on the 1-3 most tense blocks only
+  (after listening to output/voice_test/ samples), calmer default elsewhere.
+- **Pacing check**: `make_long.py ... --steps voice,check` (before the long renders) flags a missing
+  open question in the first 20 s and any 2 min without a question or open loop (`"loop": true`).
+- **Shorts extracts** (`shorts`): 2-3 self-contained moments of 30-60 s (start on a strong line,
+  not "which brings us back..."; `cut_start` trims the first seconds), each with its `hook_text`.
 5. **Outro bridge (last 10-15 s)**: no "thanks for watching", no long goodbye. Bridge straight to
    another video of the channel (an existing Short or long video on a linked topic: "That story
    is right here"), with the right half of the frame left free for YouTube's end screen (5-20 s).

@@ -9,7 +9,8 @@ Input: a week label `YYYY-Www`. Work on that week only.
 
 1. Read only what you need: the week's section of `plans/YYYY-MM.md` (topics, angles, target
    files); `channel/channel.md` (format, tone, word range),
-   `channel/script-structure.md`, `channel/editorial-rules.md`; one existing script of a previous
+   `channel/script-structure.md`, `channel/editorial-rules.md`, `channel/learnings.md` (lessons from
+   the channel's numbers: apply them); one existing script of a previous
    week as a format example. Do not read other weeks' scripts.
 2. Research each topic with WebSearch in `standard` mode; use `extended` only for the news episode
    or when standard results are thin. WebFetch only for a primary page you must quote.
@@ -20,11 +21,16 @@ Input: a week label `YYYY-Www`. Work on that week only.
      question (script-structure.md "red thread"): asked in the first sentence, a mini-twist in
      the middle, tension rising (risk, deadline, failed attempt), answered only in the last seconds;
    - first sentence ≤ 8 words + `hook_text` (2-5 words, shown big on the first frame, cover frame);
+     start from the plan's working title and hook_text idea (packaging first), improve if you can;
+   - a named person and their decision when the sources allow it (facts only, no invented quotes);
    - title ≤ 60 chars, none of `? : " / \ * < > |` (it becomes the video file name); curious but
      true (editorial-rules.md "Titles and thumbnails"): tease the twist, hide the answer, never invent;
    - ending = the answer + a loop line that flows into the first sentence; no call to action;
    - hooks varied across the week (no two hooks starting the same way);
-   - `image_query` per scene (see channel/media.md); space scripts `"image_source": ["nasa","pixabay","pexels"]`.
+   - `image_query` per scene (see channel/media.md); space scripts `"image_source": ["nasa","pixabay","pexels"]`;
+   - `"sfx": true` (whoosh on cuts, impact under the hook), `"series"` (from the plan) and
+     `"pinned_comment"`: one genuine question viewers want to answer (a choice or a guess), no bait;
+   - optional: `"voice": {"exaggeration": 0.7, "cfg_weight": 0.3}` on the single most tense scene.
    Write the files with a small Python script (json.dumps, ensure_ascii=False), then count words:
    `from src.voice import strip_markers` (run with PYTHONPATH=.). Fix until every script is in range.
 4. `.venv/Scripts/python.exe archive.py sync`. If a topic changed: `archive.py check` it and fix its row.
