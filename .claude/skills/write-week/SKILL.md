@@ -17,7 +17,8 @@ Input: a week label `YYYY-Www`. Work on that week only.
    News episode: event dated in the month before the publishing month, primary source required.
 3. Write each `weeks/YYYY-Www/NN-slug.json` (format: CLAUDE.md "Script JSON format"):
    - 7 scenes, 130-170 words (exclude `[pause]`), one continuous story (script-structure.md);
-   - title ≤ 60 chars, none of `? : " / \ * < > |` (it becomes the video file name);
+   - title ≤ 60 chars, none of `? : " / \ * < > |` (it becomes the video file name); curious but
+     true (editorial-rules.md "Titles and thumbnails"): tease the twist, hide the answer, never invent;
    - closing = final line + `[pause]` + a call to action not already in "Closings used";
    - hooks and closings varied across the week (no two hooks starting the same way);
    - `image_query` per scene (see channel/media.md); space scripts `"image_source": ["nasa","pixabay","pexels"]`.

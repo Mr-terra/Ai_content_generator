@@ -14,6 +14,7 @@ mechanical checks below (word count, title characters, closings) without rewriti
   (news: inside the target month); no claim the plan lists as "Dropped";
 - 130-170 words (exclude `[pause]`), 7 scenes, title ≤ 60 chars without `? : " / \ * < > |`;
 - hooks not starting the same way within the week; closings unique in the month, `[pause]` before each call to action;
-- technical terms explained in the narration in plain words.
+- technical terms explained in the narration in plain words;
+- title sparks curiosity and every promise it makes is paid off in the script (editorial-rules.md).
 Fix the JSON directly (keep word counts in range), update the plan if a fact or closing changed.
 Return ≤ 10 lines: what you changed and why, and anything needing the user's decision.

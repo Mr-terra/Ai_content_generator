@@ -8,6 +8,16 @@
 - Never two scripts with the same hook or the same closing within a month.
   YouTube demonetizes repetitive or mass-produced content.
 
+## Titles and thumbnails: curious, but true
+- Make the viewer want the answer: open a question, tease the twist, the stakes or the odd detail
+  ("The Fifth Computer NASA Hoped It Would Never Need", "Why NASA Didn't Trust Its Own Software").
+- Hide the answer, never invent it: every promise in the title or thumbnail is paid off in the video.
+  No false claim, no exaggerated figure, no "secret"/"banned"/"nobody knows" unless it is literally true.
+- Title and thumbnail complement each other (the thumbnail text never repeats the title).
+- Thumbnail (long videos): 1-3 words, one big subject that stays visible, red marker on the key detail,
+  electric yellow accent (cyan only on dark backgrounds, never on a blue sky), nothing in the bottom-right corner.
+- Sensitive topics (victims, accidents) keep a respectful tone: curiosity about the technology, not the tragedy.
+
 ## Accuracy
 - Every figure or date has a source in the `sources` field. Research with WebSearch.
 - At least 2 reliable sources per topic.

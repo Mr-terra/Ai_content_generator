@@ -43,7 +43,7 @@ Before each workflow, re-read the relevant files in `channel/` and apply them:
 ## Script JSON format
 ```json
 {
-  "title": "Title, 60 characters max, no misleading clickbait, no ? : \" / \\ * < > |",
+  "title": "Title, 60 characters max, sparks curiosity but stays true (editorial-rules.md), no ? : \" / \\ * < > |",
   "description": "2-3 sentences + main sources (+ exact date for a news item)",
   "hashtags": ["#Shorts", "..."],
   "sources": ["https://..."],
