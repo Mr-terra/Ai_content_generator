@@ -50,6 +50,10 @@ One `TimedScene` per anim block, built with `src/manim_kit.py` helpers. `self.cu
 narration; something new every 3-5 s; text inside the safe area (the kit prints `[safe]`);
 `self.sfx("pop" | "click" | "beep" | "ding" | "impact" | "boing" | ...)` on appearances, alarms, gags
 (about one every 5 s at most, none on serious moments).
+More animation (user request, 2026-12-30): when the narration talks about a machine (spacecraft,
+aircraft, rover, device), show it as an animated, recognizable drawing that does what the voice says
+(launch, turn, open, fail), not as a labelled box or a static photo. Reuse the same drawing through
+the video, and keep it true to the real shape (check against reference photos).
 
 ## 6. Check, then render
 1. `.venv/Scripts/python.exe make_long.py longform/<slug> --steps voice,check`: fix every `[!] pacing`.
