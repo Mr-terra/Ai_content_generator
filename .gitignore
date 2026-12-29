@@ -25,3 +25,6 @@ weeks/*
 # Long videos: scripts and scenes are channel content (stay local)
 longform/*
 !longform/example/
+
+# YouTube Studio exports and reports (channel numbers): local only
+analytics/

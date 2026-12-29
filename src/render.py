@@ -10,6 +10,7 @@ from src.images import open_rgb
 PUNCH_EVERY = 2.0  # seconds: alternate a punch-in zoom so the picture changes at least every 2 s
 PUNCH = 1.07       # punch-in factor
 HOOK_TIME = 2.0    # seconds the hook text stays big in the centre (it is also the cover frame)
+SHORT_LUFS = -14.0  # narration loudness of a Short: platforms turn loud videos down, never quiet ones up
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -61,7 +62,21 @@ def _hook_image(text, W):
     return img
 
 
-def render(scenes, narration_wav, out_path, cfg, hook_text=None):
+def _lufs(path):
+    """Integrated loudness (LUFS), FFmpeg ebur128."""
+    r = subprocess.run(["ffmpeg", "-nostats", "-i", str(path), "-af", "ebur128", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    return float(r.stderr.rsplit("I:", 1)[1].split("LUFS")[0])
+
+
+def shorts_sfx(scenes, hook_text):
+    """Sound design of a Short: an impact under the hook, a whoosh on every scene cut."""
+    events = [(0.0, "impact", 3)] if hook_text else []  # Shorts voice is louder (-14 LUFS)
+    events += [(sc["start"], "soft_whoosh", 3) for sc in scenes[1:]]
+    return events
+
+
+def render(scenes, narration_wav, out_path, cfg, hook_text=None, sfx=False):
     W, H, fps, zoom = cfg["width"], cfg["height"], cfg["fps"], cfg["zoom"]
     try:
         font = ImageFont.truetype(cfg["font"], cfg["font_size"])
@@ -82,14 +97,23 @@ def render(scenes, narration_wav, out_path, cfg, hook_text=None):
     cmd = ["ffmpeg", "-y", "-loglevel", "error",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
            "-i", str(narration_wav)]
+    gain = SHORT_LUFS - _lufs(narration_wav)
+    mix, chains = [f"[1:a]volume={gain:.2f}dB,aresample=48000,aformat=channel_layouts=stereo[v]"], ["[v]"]
     if cfg.get("music"):
-        cmd += ["-stream_loop", "-1", "-i", cfg["music"], "-filter_complex",
-                f"[2:a]volume={cfg['music_volume']}[m];[1:a][m]amix=inputs=2:duration=first:normalize=0[a]",
-                "-map", "0:v", "-map", "[a]"]
-    else:
-        cmd += ["-map", "0:v", "-map", "1:a"]
+        cmd += ["-stream_loop", "-1", "-i", cfg["music"]]
+        mix.append(f"[{len(chains) + 1}:a]volume={cfg['music_volume']},aresample=48000[m]")
+        chains.append("[m]")
+    if sfx:
+        from src import sfx as fx
+        wav = Path(out_path).with_name("sfx.wav")
+        fx.write(shorts_sfx(scenes, hook_text), t0, wav)
+        cmd += ["-i", str(wav)]
+        mix.append(f"[{len(chains) + 1}:a]anull[s]")
+        chains.append("[s]")
+    mix.append(f"{''.join(chains)}amix=inputs={len(chains)}:duration=first:normalize=0,alimiter=limit=0.89[a]")
+    cmd += ["-filter_complex", ";".join(mix), "-map", "0:v", "-map", "[a]"]
     cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
-            "-c:a", "aac", "-b:a", "192k", "-shortest", str(out_path)]
+            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", str(out_path)]
 
     hook = _hook_image(hook_text, W) if hook_text else None
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)

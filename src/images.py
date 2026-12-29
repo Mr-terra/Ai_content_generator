@@ -135,6 +135,40 @@ def fetch_image(query, sources, cache_dir: Path, pick=0, kind="photo"):
     return None
 
 
+def fetch_video(query, cache_dir: Path, pick=0):
+    """Archive footage from the NASA Image and Video Library (long videos only). Returns a cached .mp4.
+    The sound track is never used (some NASA videos carry third-party music)."""
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    target = cache_dir / f"nasa-video-{_slug(query)}-{pick}.mp4"
+    if target.exists():
+        return target
+    params = urllib.parse.urlencode({"q": query, "media_type": "video"})
+    items = _get_json(f"{NASA_API}?{params}")["collection"]["items"]
+    if not items:
+        raise RuntimeError(f"NASA: no video for {query!r}")
+    item = items[min(pick, len(items) - 1)]
+    files = [f for f in _get_json(item["href"]) if f.lower().endswith(".mp4")]
+    order = ("~large.mp4", "~medium.mp4", "~orig.mp4", "~small.mp4", "~mobile.mp4")
+    chosen = next((f for s in order for f in files if f.endswith(s)), files[0] if files else None)
+    if not chosen:
+        raise RuntimeError(f"NASA: no .mp4 file for {query!r}")
+    info = item["data"][0]
+    _download(urllib.parse.quote(chosen.replace("http://", "https://"), safe=":/~"), target)
+    credit = {"Source": "NASA Image and Video Library", "ID": info.get("nasa_id"), "Title": info.get("title"),
+              "Author": info.get("center") or "NASA", "Page": f"https://images.nasa.gov/details/{info.get('nasa_id')}",
+              "License": "NASA media usage guidelines (generally not copyrighted); audio not used"}
+    target.with_suffix(".txt").write_text("".join(f"{k}: {v}\n" for k, v in credit.items()), encoding="utf-8")
+    return target
+
+
+def search_videos(query, n=8):
+    """[(nasa_id, title, date)] of NASA videos for a query, to choose a `video_pick`."""
+    params = urllib.parse.urlencode({"q": query, "media_type": "video"})
+    items = _get_json(f"{NASA_API}?{params}")["collection"]["items"][:n]
+    return [(i["data"][0].get("nasa_id"), i["data"][0].get("title"), i["data"][0].get("date_created", "")[:10])
+            for i in items]
+
+
 def open_rgb(path, backdrop=(232, 228, 220)):
     """Open an image as RGB. Transparent illustrations (PNG with alpha or palette transparency)
     are laid on a light backdrop, so black line art stays visible instead of turning black-on-black."""

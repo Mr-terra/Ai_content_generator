@@ -78,6 +78,23 @@ def add_sentence_pauses(text, cfg):
     return "".join(out)
 
 
+# Per-block / per-scene voice settings ("voice": {"exaggeration": 0.7, "cfg_weight": 0.3}) -> config keys.
+# Chatterbox: higher exaggeration = more intense delivery (tension); pair it with a lower cfg_weight
+# (about 0.3) so the pace stays natural.
+VOICE_OVERRIDES = {"exaggeration": "chatterbox_exaggeration", "cfg_weight": "chatterbox_cfg_weight",
+                   "seed": "chatterbox_seed", "speed": "speed"}
+
+
+def with_overrides(cfg, ov):
+    """Copy of cfg with a block's "voice" settings applied (unknown keys are refused)."""
+    if not ov:
+        return cfg
+    bad = set(ov) - set(VOICE_OVERRIDES)
+    if bad:
+        raise ValueError(f'Unknown "voice" setting(s): {", ".join(sorted(bad))} (use: {", ".join(VOICE_OVERRIDES)})')
+    return {**cfg, **{VOICE_OVERRIDES[k]: v for k, v in ov.items()}}
+
+
 def _engine(cfg):
     engine = cfg.get("tts", "kokoro")
     if engine == "kokoro":

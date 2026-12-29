@@ -10,9 +10,18 @@ Inputs in longform/<slug>/ (channel content, stays local):
   script.json : title, description, tags, sources, chapters[{title, blocks[{narration, visual}]}],
                 thumbnails (src/thumbnail.py). visual = {"anim": "SceneName"} (class in scenes.py)
                 or a photo {"image": path | "image_query": q, "image_source": ..., "caption": ..., "fit": "contain"}
-  scenes.py   : one TimedScene per "anim" (src/manim_kit.py)
-Steps: voice -> anim (Manim, chapter cards) -> photo -> assemble (video, captions .srt, chapters)
-       -> thumbs -> pack (output/longform/<slug>/upload/: "<title>.mp4", thumbnails, captions, UPLOAD.md)
+                or archive footage {"video": path | "video_query": q (NASA), "video_pick": n, "start": s, "caption": ...}
+                Optional block keys: "voice" {"exaggeration", "cfg_weight"} (delivery of that block),
+                "loop": true (the block opens a question, see the pacing check),
+                "sfx": [{"cue": "word" | "at": seconds, "sound": "beep", "db": 0}] (src/sfx.py).
+                Optional script keys: "music" cues, "music_db", "sfx_auto" (default true: whoosh on cards
+                and cuts), "sfx_db", "pinned_comment", "series", "end_screen",
+                "shorts" [{"from": "b20", "to": "b21", "title", "hook_text", "description", "hashtags"}].
+  scenes.py   : one TimedScene per "anim" (src/manim_kit.py); self.sfx("pop") adds a sound effect
+Steps: voice -> check (pacing, before the long renders) -> anim (Manim, chapter cards) -> photo (photos
+       and footage) -> assemble (video, sound effects, captions .srt, chapters, pacing check) -> thumbs
+       -> pack (output/longform/<slug>/upload/: "<title>.mp4", thumbnails, captions, UPLOAD.md)
+       -> shorts (9:16 extracts of the best moments, output/longform/<slug>/shorts/)
 """
 import argparse
 import hashlib
@@ -28,7 +37,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent
 W, H, FPS = 1920, 1080, 30
-STEPS = ["voice", "anim", "photo", "assemble", "thumbs", "pack"]
+STEPS = ["voice", "check", "anim", "photo", "assemble", "thumbs", "pack", "shorts"]
+CARD_LEN = 2.5  # chapter card duration (src/manim_kit.py ChapterCard)
 
 
 def blocks_of(script):
@@ -75,19 +85,26 @@ def clip_path(work, bid, block):
     return work / "clips" / f"{key}.mp4"
 
 
+def block_cfg(cfg, script, b):
+    """Voice settings of a block: config + script "voice" + block "voice" (src/voice.py with_overrides)."""
+    from src.voice import with_overrides
+    return with_overrides(with_overrides(cfg, script.get("voice")), b.get("voice"))
+
+
 def step_voice(script, work, cfg, only, force):
     from src.voice import synth
     vdir = work / "voice"
     vdir.mkdir(parents=True, exist_ok=True)
     index, total = {}, 0.0
     for bid, _, b in blocks_of(script):
-        h = voice_hash(b["narration"], cfg)
+        bcfg = block_cfg(cfg, script, b)
+        h = voice_hash(b["narration"], bcfg)
         meta, wav = vdir / f"{h}.json", vdir / f"{h}.wav"
         index[bid] = h
         if meta.exists() and wav.exists() and not (force and bid in only):
             total += json.loads(meta.read_text(encoding="utf-8"))["duration"]
             continue
-        dur, words = synth(b["narration"], cfg, wav)
+        dur, words = synth(b["narration"], bcfg, wav)
         meta.write_text(json.dumps({"duration": dur, "words": [list(w) for w in words]}, ensure_ascii=False),
                         encoding="utf-8")
         total += dur
@@ -98,7 +115,9 @@ def step_voice(script, work, cfg, only, force):
 
 # ---------- animations ----------
 def _manim(scene_file, scene, out, env_extra, media):
-    env = dict(os.environ, PYTHONPATH=str(ROOT), **env_extra)
+    sidecar = out.with_suffix(".sfx.json")
+    sidecar.unlink(missing_ok=True)
+    env = dict(os.environ, PYTHONPATH=str(ROOT), LF_SFX=str(sidecar), **env_extra)
     cmd = [sys.executable, "-m", "manim", "render", "--resolution", f"{W},{H}", "--frame_rate", str(FPS),
            "--media_dir", str(media), "--disable_caching", "-v", "WARNING", "-o", out.stem, str(scene_file), scene]
     r = subprocess.run(cmd, env=env, capture_output=True, text=True, cwd=ROOT)
@@ -133,7 +152,60 @@ def step_anim(script, folder, work, only, force, jobs):
             print(f"  [{i + 1}/{len(tasks)}] {res}")
 
 
-# ---------- photos ----------
+# ---------- photos and footage ----------
+def _caption(caption):
+    """Lower-third caption (RGBA image) or None."""
+    if not caption:
+        return None
+    from PIL import Image, ImageDraw, ImageFont
+    f = ImageFont.truetype(str(ROOT / "assets/fonts/Montserrat-ExtraBold.ttf"), 30)
+    tw = ImageDraw.Draw(Image.new("RGB", (1, 1))).textlength(caption.upper(), font=f)
+    cap = Image.new("RGBA", (int(tw) + 60, 64), (12, 17, 28, 200))
+    dd = ImageDraw.Draw(cap)
+    dd.rectangle((0, 0, 8, 64), fill=(255, 194, 61, 255))
+    dd.text((30, 14), caption.upper(), font=f, fill=(240, 240, 240, 255))
+    return cap
+
+
+def _black_bars(src, start, duration):
+    """'crop=w:h:x:y' removing black bars baked into old footage (4:3 film inside a 16:9 file), or ''."""
+    r = subprocess.run(["ffmpeg", "-ss", f"{start:.3f}", "-t", f"{min(duration, 8):.3f}", "-i", str(src),
+                        "-vf", "cropdetect=limit=24:round=2:reset=1", "-an", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    found = [l.rsplit("crop=", 1)[1].split()[0] for l in r.stderr.splitlines() if "crop=" in l]
+    if not found:
+        return ""
+    from collections import Counter
+    best = Counter(found).most_common(1)[0][0]  # per-frame detections: the most frequent one
+    w, h, _, _ = map(int, best.split(":"))
+    sw, sh = map(int, subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                                      "stream=width,height", "-of", "csv=p=0", str(src)],
+                                     capture_output=True, text=True).stdout.strip().split(",")[:2])
+    return f"crop={best}," if (w < sw * 0.97 or h < sh * 0.97) and w > sw * 0.4 and h > sh * 0.4 else ""
+
+
+def _video_clip(src, start, duration, caption, out):
+    """Archive footage cut to the block length: black bars removed, cover 16:9, soft vignette, caption,
+    no sound."""
+    avail = probe(src) - start
+    if avail < duration:
+        print(f"  [!] {Path(src).name}: only {avail:.1f} s after {start} s for a {duration:.1f} s block "
+              "(last frame held)")
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{start:.3f}", "-i", str(src)]
+    vf = (f"[0:v]{_black_bars(src, start, duration)}scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,fps={FPS},"
+          f"tpad=stop_mode=clone:stop_duration={duration:.3f},trim=duration={duration:.3f},"
+          "vignette=angle=PI/5,fade=t=in:st=0:d=0.25")
+    cap = _caption(caption)
+    if cap is not None:
+        png = out.with_suffix(".cap.png")
+        cap.save(png)
+        cmd += ["-i", str(png)]
+        vf += f"[v];[v][1:v]overlay=70:{H - 140}:enable='gte(t,0.4)'"
+    cmd += ["-filter_complex", vf + "[o]", "-map", "[o]", "-an", "-t", f"{duration:.3f}", "-c:v", "libx264",
+            "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", str(out)]
+    subprocess.run(cmd, check=True)
+
+
 def _photo_clip(img_path, duration, caption, fit, out):
     from PIL import Image, ImageDraw, ImageFont
     from src.images import open_rgb
@@ -153,14 +225,7 @@ def _photo_clip(img_path, duration, caption, fit, out):
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
     d = np.sqrt(((x - W / 2) / (W / 2)) ** 2 + ((y - H / 2) / (H / 2)) ** 2)
     shade = (1 - np.clip((d - 0.6) / 0.8, 0, 1) * 0.6)[:, :, None]
-    cap = None
-    if caption:
-        f = ImageFont.truetype(str(ROOT / "assets/fonts/Montserrat-ExtraBold.ttf"), 30)
-        tw = ImageDraw.Draw(Image.new("RGB", (1, 1))).textlength(caption.upper(), font=f)
-        cap = Image.new("RGBA", (int(tw) + 60, 64), (12, 17, 28, 200))
-        dd = ImageDraw.Draw(cap)
-        dd.rectangle((0, 0, 8, 64), fill=(255, 194, 61, 255))
-        dd.text((30, 14), caption.upper(), font=f, fill=(240, 240, 240, 255))
+    cap = _caption(caption)
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
            "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
            "-pix_fmt", "yuv420p", str(out)]
@@ -183,13 +248,25 @@ def _photo_clip(img_path, duration, caption, fit, out):
 
 
 def step_photo(script, work, only, force):
-    from src.images import credit_of, fetch_image
+    from src.images import credit_of, fetch_image, fetch_video
     clips = work / "clips"
     clips.mkdir(parents=True, exist_ok=True)
     credits = []
     for bid, _, b in blocks_of(script):
         v = b["visual"]
         if "anim" in v:
+            continue
+        if "video" in v or "video_query" in v:
+            src = ROOT / v["video"] if v.get("video") else fetch_video(v["video_query"], ROOT / "cache/videos",
+                                                                        v.get("video_pick", 0))
+            c = credit_of(Path(src))
+            credits.append(f"{bid}: {c.get('Source', 'local')} — {c.get('Author', '-')} — {c.get('Page', src)}")
+            out = clip_path(work, bid, b)
+            if (only and bid not in only) or (out.exists() and not force):
+                continue
+            dur = json.loads(voice_files(work, bid)[0].read_text(encoding="utf-8"))["duration"]
+            _video_clip(src, v.get("start", 0.0), dur, v.get("caption"), out)
+            print(f"  footage {bid}: {Path(src).name} from {v.get('start', 0.0)} s ({dur:.1f} s)")
             continue
         img = ROOT / v["image"] if v.get("image") else None
         if img is None:
@@ -317,6 +394,88 @@ def _lufs(path):
     return float(r.stderr.rsplit("I:", 1)[1].split("LUFS")[0])
 
 
+def _norm(w):
+    return "".join(c for c in w.lower() if c.isalnum())
+
+
+def pacing_report(script, marks, words, total):
+    """Retention checks on the timeline (channel/script-structure.md "Long video"):
+    an open question in the first 20 s, never more than 2 min without a question or an open loop
+    (a block with "?" or "loop": true), total of 8 min or more (mid-roll ads)."""
+    loops = []
+    for bid, _, b in blocks_of(script):
+        q = [w for w in words if w[3] == bid and w[0].rstrip("\"'”’)").endswith("?")]
+        if q:
+            loops.append((q[-1][2], bid))
+        elif b.get("loop"):
+            loops.append((marks[bid][1], bid))
+    fmt = lambda s: f"{int(s // 60)}:{s % 60:04.1f}"
+    warn = []
+    if not loops or loops[0][0] > 20:
+        warn.append("no open question in the first 20 s"
+                    + (f" (first one at {fmt(loops[0][0])}, {loops[0][1]})" if loops else ""))
+    points = loops + [(max(total - 60, loops[-1][0] if loops else 0), "outro")]
+    longest = 0.0
+    for (t0, b0), (t1, b1) in zip(points, points[1:]):
+        longest = max(longest, t1 - t0)
+        if t1 - t0 > 120:
+            warn.append(f"{t1 - t0:.0f} s without a question or open loop between {fmt(t0)} ({b0}) and "
+                        f"{fmt(t1)} ({b1}): add one (\"loop\": true marks a block that opens one)")
+    if total < 480:
+        warn.append(f"total {total / 60:.1f} min: under 8 min, no mid-roll ads")
+    for w in warn:
+        print(f"  [!] pacing: {w}")
+    print(f"  [{'OK' if not warn else '!'}] pacing: {len(loops)} questions/open loops, longest gap "
+          f"{longest:.0f} s, total {total / 60:.1f} min")
+    return warn
+
+
+def step_check(script, work):
+    """Pacing check on the voice alone (before the long renders): clips last as long as their voice."""
+    marks, words, t = {}, [], 0.0
+    for ci, _ in enumerate(script["chapters"]):
+        if ci > 0:
+            t += CARD_LEN
+        for bid, cj, b in blocks_of(script):
+            if cj == ci:
+                meta = json.loads(voice_files(work, bid)[0].read_text(encoding="utf-8"))
+                words += [(w, s + t, e + t, bid) for w, s, e in meta["words"]]
+                marks[bid] = (t, t + meta["duration"])
+                t += meta["duration"]
+    pacing_report(script, marks, words, t)
+
+
+def sfx_events(script, pieces, marks, words):
+    """Sound effects on the final timeline: automatic whooshes on chapter cards and cuts,
+    the ones placed by the Manim scenes (self.sfx), and the block "sfx" lists of script.json."""
+    events, auto = [], script.get("sfx_auto", True)
+    prev = None
+    for clip, wav, meta, chapter, key in pieces:
+        start = marks[key][0]
+        if auto and key.startswith("card"):
+            events.append((start, "whoosh", -1))
+        elif auto and prev and not prev.startswith("card"):
+            events.append((start, "soft_whoosh", -5))
+        side = clip.with_suffix(".sfx.json")
+        if side.exists():
+            events += [(start + t, name, db) for t, name, db in json.loads(side.read_text(encoding="utf-8"))]
+        prev = key
+    for bid, _, b in blocks_of(script):
+        bw = [w for w in words if w[3] == bid]
+        for s in b.get("sfx", []):
+            if "cue" in s:
+                hit = next((w for w in bw if _norm(w[0]).startswith(_norm(s["cue"]))), None)
+                if hit is None:
+                    print(f"  [!] sfx {bid}: word {s['cue']!r} not found")
+                    continue
+                t = hit[1]
+            else:
+                t = marks[bid][0] + s.get("at", 0.0)
+            events.append((t, s["sound"], s.get("db", 0)))
+    off = script.get("sfx_db", 0)
+    return [(t, n, db + off) for t, n, db in events]
+
+
 def step_assemble(script, work, slug):
     import soundfile as sf
     from src.voice import SR
@@ -336,7 +495,7 @@ def step_assemble(script, work, slug):
     audio, words, chapters, marks, t = [], [], [], {}, 0.0
     for clip, wav, meta, chapter, key in pieces:
         d = probe(clip)
-        marks[key] = t
+        start = t
         if chapter:
             chapters.append((t, chapter))
         n = int(round(d * SR))
@@ -345,32 +504,45 @@ def step_assemble(script, work, slug):
             if len(a) > n + SR * 0.2:
                 print(f"  [!] {clip.name}: video {d:.1f} s shorter than voice {len(a) / SR:.1f} s")
             a = np.pad(a, (0, max(0, n - len(a))))[:max(n, len(a))]
-            words += [(w, s + t, e + t) for w, s, e in meta["words"]]
+            words += [(w, s + t, e + t, key) for w, s, e in meta["words"]]
             d = len(a) / SR
         else:
             a = np.zeros(n, dtype=np.float32)
         audio.append(a)
         t += d
+        marks[key] = (start, t)
     sf.write(work / "narration_full.wav", np.concatenate(audio), SR)
     lst = work / "concat.txt"
     lst.write_text("".join(f"file '{p[0].as_posix()}'\n" for p in pieces), encoding="utf-8")
     out = work / f"{slug}.mp4"
-    music = music_bed(script, marks, t, work / "music_bed.wav")
+    starts = {k: v[0] for k, v in marks.items()}
+    music = music_bed(script, starts, t, work / "music_bed.wav")
+    from src import sfx
+    events = sfx_events(script, pieces, marks, words)
+    fx = sfx.write(events, t, work / "sfx.wav") if events else None
+    if events:
+        print(f"  sound effects: {len(events)}")
     vgain = VOICE_LUFS - _lufs(work / "narration_full.wav")
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst),
            "-i", str(work / "narration_full.wav")]
-    voice = f"[1:a]volume={vgain:.2f}dB,aresample={MUSIC_SR},aformat=channel_layouts=stereo"
+    graph = [f"[1:a]volume={vgain:.2f}dB,aresample={MUSIC_SR},aformat=channel_layouts=stereo"
+             + (",asplit=2[v][sc]" if music else "[v]")]
+    mix, n_in = ["[v]"], 2
     if music:
         # bed `music_db` LU under the voice, ducked a few more dB while the voice speaks,
         # back up in pauses and on chapter cards
         mgain = VOICE_LUFS + script.get("music_db", -14) - _lufs(music)
-        cmd += ["-i", str(music), "-filter_complex",
-                f"{voice},asplit=2[v][sc];[2:a]volume={mgain:.2f}dB,equalizer=f=2500:t=q:w=1.0:g=-5,equalizer=f=1000:t=q:w=1.0:g=-2[mb];"
-                "[mb][sc]sidechaincompress=threshold=0.02:ratio=4:attack=40:release=700[m];"
-                "[v][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]",
-                "-map", "0:v", "-map", "[a]"]
-    else:
-        cmd += ["-filter_complex", f"{voice},alimiter=limit=0.95[a]", "-map", "0:v", "-map", "[a]"]
+        cmd += ["-i", str(music)]
+        graph += [f"[{n_in}:a]volume={mgain:.2f}dB,equalizer=f=2500:t=q:w=1.0:g=-5,equalizer=f=1000:t=q:w=1.0:g=-2[mb]",
+                  "[mb][sc]sidechaincompress=threshold=0.02:ratio=4:attack=40:release=700[m]"]
+        mix.append("[m]")
+        n_in += 1
+    if fx:
+        cmd += ["-i", str(fx)]
+        graph.append(f"[{n_in}:a]anull[fx]")
+        mix.append("[fx]")
+    graph.append(f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:normalize=0,alimiter=limit=0.95[a]")
+    cmd += ["-filter_complex", ";".join(graph), "-map", "0:v", "-map", "[a]"]
     cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-r", str(FPS),
             "-c:a", "aac", "-b:a", "192k", "-shortest", str(out)]
     subprocess.run(cmd, check=True)
@@ -378,7 +550,9 @@ def step_assemble(script, work, slug):
     if holds:
         print("  [!] static shots over 5 s (pacing rule: something new every 3-5 s): "
               + ", ".join(f"{a // 60:.0f}:{a % 60:04.1f} ({b - a:.1f} s)" for a, b in holds))
-    (work / "captions.en.srt").write_text(_srt(words), encoding="utf-8")
+    pacing_report(script, marks, words, t)
+    (work / "timeline.json").write_text(json.dumps({"total": t, "marks": marks, "words": words}), encoding="utf-8")
+    (work / "captions.en.srt").write_text(_srt([w[:3] for w in words]), encoding="utf-8")
     stamps = "\n".join(f"{int(s // 60)}:{int(s % 60):02d} {title}" for s, title in chapters)
     (work / "chapters.txt").write_text(stamps + "\n", encoding="utf-8")
     print(f"  [OK] {out} ({t / 60:.1f} min)\n{stamps}")
@@ -407,17 +581,110 @@ def step_pack(script, work, folder):
     if changed:
         md += ["⚠️ The file name uses look-alike characters (Windows): paste the real title below.", ""]
     md += ["## Title", "", script["title"], "", "## Description", "", "```", desc, "```", "",
-           "## Tags", "", ", ".join(script.get("tags", [])), "",
-           "## Checklist", "",
+           "## Tags", "", ", ".join(script.get("tags", [])), ""]
+    if script.get("pinned_comment"):
+        md += ["## Pinned comment", "", "Post it as the channel right after publishing, then pin it "
+               "(a question viewers want to answer: comments help the video get recommended).", "",
+               "```", script["pinned_comment"], "```", ""]
+    if script.get("series"):
+        md += ["## Series", "", f"Playlist: **{script['series']}** (create it once, add every video of the series:"
+               " viewers who finish one get the next).", ""]
+    if script.get("end_screen"):
+        md += ["## End screen", "", f"Video element on the right half: {script['end_screen']}.", ""]
+    md += ["## Checklist", "",
            "- [ ] Upload the video (the title pre-fills from the file name).",
            "- [ ] Thumbnail: upload thumb_A.jpg, then Test & compare with thumb_B.jpg and thumb_C.jpg.",
            "- [ ] Subtitles: upload captions.en.srt (English, with timing).",
            "- [ ] Paste the description (chapters included) and the tags.",
            "- [ ] Altered or synthetic content: answer as the platform asks for an AI voice-over.",
-           "- [ ] Link related Shorts to this video (Short > Related video) once it is public.",
+           "- [ ] Link related Shorts to this video (Short > Related video) once it is public"
+           + (" (extracts in ../shorts/, SHORTS.md)." if script.get("shorts") else "."),
+           "- [ ] Pinned comment posted and pinned." if script.get("pinned_comment") else None,
+           f"- [ ] Added to the playlist \"{script['series']}\"." if script.get("series") else None,
+           "- [ ] End screen: subscribe + the video named above." if script.get("end_screen") else None,
            "- [ ] Pick the date and time (channel/publishing.json: 21:00 Europe/Paris)."]
-    (up / "UPLOAD.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    (up / "UPLOAD.md").write_text("\n".join(l for l in md if l is not None) + "\n", encoding="utf-8")
     print(f"  [OK] upload folder: {up}")
+
+
+# ---------- Shorts extracts ----------
+SW, SH, FG_Y = 1080, 1920, 440  # 9:16 frame, top of the 16:9 picture inside it
+FG_CROP = 0.92  # the Manim layouts keep a safe margin: trim it so the picture is bigger on a phone
+
+
+def step_shorts(script, work, slug, cfg):
+    """9:16 extracts of the best moments (script "shorts"): the 16:9 picture full width on a blurred copy
+    of itself, the hook big on the first 2 s then as a header, word-synced captions, the final mix
+    (voice, music, sound effects). Linked to the long video with YouTube's "Related video"."""
+    from PIL import Image, ImageFont
+    from src import subtitles
+    from src.render import HOOK_TIME, _hook_image
+    from upload_pack import file_title
+    items = script.get("shorts") or []
+    if not items:
+        print('  no "shorts" in script.json: nothing to extract')
+        return
+    tl = json.loads((work / "timeline.json").read_text(encoding="utf-8"))
+    video, out_dir = work / f"{slug}.mp4", work / "shorts"
+    out_dir.mkdir(exist_ok=True)
+    for old in out_dir.glob("*.mp4"):
+        old.unlink()
+    font = ImageFont.truetype(str(ROOT / cfg["font"]), cfg["font_size"])
+    md = [f"# Shorts extracted from \"{script['title']}\"", "",
+          "Upload them as Shorts (by hand), then in YouTube Studio set **Related video** = the long video,",
+          "so viewers can jump to the full story. Space them out (one every few days after the long video).", ""]
+    for n, it in enumerate(items, 1):
+        a = tl["marks"][it["from"]][0] + it.get("cut_start", 0.0)
+        b = tl["marks"][it.get("to", it["from"])][1] - it.get("cut_end", 0.0)
+        dur = b - a
+        if not 15 <= dur <= 60:
+            print(f"  [!] short {n}: {dur:.1f} s (aim for 30-60 s; cut_start/cut_end or other blocks)")
+        words = [(w, s - a, e - a) for w, s, e, _ in tl["words"] if s >= a - 0.02 and e <= b + 0.1]
+        subs = subtitles.build(words, 0.0, dur, font, cfg, SW, SH)
+        hook = _hook_image(it["hook_text"], SW) if it.get("hook_text") else None
+        head = hook.resize((hook.width // 2, hook.height // 2), Image.LANCZOS) if hook else None
+        fname, _ = file_title(it["title"])
+        out = out_dir / f"{n:02d}-{fname}.mp4"
+        dec = subprocess.Popen(
+            ["ffmpeg", "-v", "error", "-ss", f"{a:.3f}", "-t", f"{dur:.3f}", "-i", str(video), "-filter_complex",
+             f"[0:v]split[x][y];[x]scale={SW}:{SH}:force_original_aspect_ratio=increase,crop={SW}:{SH},"
+             f"boxblur=40:3,eq=brightness=-0.06[bg];[y]crop=iw*{FG_CROP}:ih*{FG_CROP},scale={SW}:-2[fg];"
+             f"[bg][fg]overlay=0:{FG_Y}",
+             "-r", str(FPS), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
+        enc = subprocess.Popen(
+            ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{SW}x{SH}", "-r", str(FPS),
+             "-i", "-", "-ss", f"{a:.3f}", "-t", f"{dur:.3f}", "-i", str(video), "-map", "0:v", "-map", "1:a",
+             "-af", f"afade=t=in:d=0.05,afade=t=out:st={max(0, dur - 0.4):.3f}:d=0.4",
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+             "-c:a", "aac", "-b:a", "192k", "-shortest", str(out)], stdin=subprocess.PIPE)
+        size, f = SW * SH * 3, 0
+        while True:
+            raw = dec.stdout.read(size)
+            if len(raw) < size:
+                break
+            t = f / FPS
+            frame = Image.frombytes("RGB", (SW, SH), raw)
+            if hook is not None and t < HOOK_TIME:
+                frame.paste(hook, ((SW - hook.width) // 2, int(SH * 0.36) - hook.height // 2), hook)
+            elif head is not None:
+                frame.paste(head, ((SW - head.width) // 2, FG_Y - head.height - 40), head)
+            for s0, s1, img, y in subs:
+                if s0 <= t < s1:
+                    frame.paste(img, (0, y), img)
+                    break
+            enc.stdin.write(frame.tobytes())
+            f += 1
+        enc.stdin.close()
+        dec.wait()
+        if enc.wait():
+            raise RuntimeError(f"FFmpeg failed on short {n}")
+        print(f"  short {n}: {out.name} ({dur:.1f} s, {it['from']}-{it.get('to', it['from'])})")
+        md += ["---", "", f"## {n:02d} — {it['title']}", "", f"File: `{out.name}` · {dur:.0f} s", "",
+               "Description:", "```", (it.get("description", "") + f"\n\nFull story: {script['title']}").strip(),
+               "```", "Hashtags: " + " ".join(it.get("hashtags", ["#Shorts"])), "",
+               "- [ ] Uploaded as a Short · [ ] Related video = the long video · [ ] TikTok · [ ] Reels", ""]
+    (out_dir / "SHORTS.md").write_text("\n".join(md), encoding="utf-8")
+    print(f"  [OK] {len(items)} short(s) in {out_dir}")
 
 
 def main():
@@ -432,6 +699,7 @@ def main():
     folder = Path(args.folder)
     script = json.loads((folder / "script.json").read_text(encoding="utf-8-sig"))
     cfg = json.loads((ROOT / "config.json").read_text(encoding="utf-8-sig"))
+    short_cfg = dict(cfg)
     cfg.update(LONG_VOICE)  # long videos keep a calmer delivery than the Shorts
     work = ROOT / "output" / "longform" / folder.name
     work.mkdir(parents=True, exist_ok=True)
@@ -440,6 +708,8 @@ def main():
     print(f">> {script['title']} ({words} words, {len(blocks_of(script))} blocks)")
     if "voice" in steps:
         step_voice(script, work, cfg, args.only, args.force)
+    if "check" in steps:
+        step_check(script, work)
     if "anim" in steps:
         step_anim(script, folder, work, args.only, args.force, args.jobs)
     if "photo" in steps:
@@ -451,6 +721,8 @@ def main():
         print("  thumbnails:", ", ".join(p.name for p in make_thumbnails(script["thumbnails"], work / "thumbs")))
     if "pack" in steps:
         step_pack(script, work, folder)
+    if "shorts" in steps and (script.get("shorts") or "shorts" in args.steps):
+        step_shorts(script, work, folder.name, short_cfg)
 
 
 if __name__ == "__main__":

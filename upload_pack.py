@@ -54,8 +54,13 @@ def slot_time(week, ep, cfg):
 def captions(d):
     tags = d.get("hashtags", [])
     short_tags = [t for t in tags if t.lower() != "#shorts"]
+    youtube = {"Title": d["title"], "Description": d["description"] + "\n\n" + " ".join(tags)}
+    if d.get("pinned_comment"):
+        youtube["Pinned comment (post it, then pin it)"] = d["pinned_comment"]
+    if d.get("series"):
+        youtube["Playlist (series)"] = d["series"]
     return {
-        "YouTube": {"Title": d["title"], "Description": d["description"] + "\n\n" + " ".join(tags)},
+        "YouTube": youtube,
         "TikTok": {"Caption": d["title"] + "\n\n" + " ".join(short_tags)},
         "Facebook": {"Caption": d["title"] + "\n\n" + d["description"] + "\n\n" + " ".join(short_tags)},
         "Instagram": {"Caption": d["title"] + "\n\n" + d["description"] + "\n\n" + " ".join(short_tags)},

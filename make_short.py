@@ -11,7 +11,7 @@ import soundfile as sf
 
 from src.images import credit_of, fetch_image
 from src.render import render
-from src.voice import SR, strip_markers, synth
+from src.voice import SR, strip_markers, synth, with_overrides
 
 
 def make(script_path: Path, cfg):
@@ -28,7 +28,7 @@ def make(script_path: Path, cfg):
     scenes, audio, credits = [], [], []
     for i, sc in enumerate(data["scenes"]):
         wav = work / f"scene_{i:02d}.wav"
-        dur, words = synth(sc["narration"], cfg, wav)
+        dur, words = synth(sc["narration"], with_overrides(cfg, sc.get("voice")), wav)
         audio.append(sf.read(wav, dtype="float32")[0])
 
         img = Path(sc["image"]) if sc.get("image") else None
@@ -59,7 +59,7 @@ def make(script_path: Path, cfg):
     narration = work / "narration.wav"
     sf.write(narration, np.concatenate(audio), SR)
     out = work / f"{script_path.stem}.mp4"
-    render(scenes, narration, out, cfg, hook_text=data.get("hook_text"))
+    render(scenes, narration, out, cfg, hook_text=data.get("hook_text"), sfx=data.get("sfx", False))
 
     (work / "credits.txt").write_text("\n".join(credits) + "\n", encoding="utf-8")
     line = image_credit_line(credits)

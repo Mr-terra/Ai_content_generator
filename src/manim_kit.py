@@ -4,6 +4,9 @@ Manim Community Edition (MIT). A video's `scenes.py` does `from src.manim_kit im
 one TimedScene per animated block. make_long.py renders each scene with the env vars:
   LF_TIMING : JSON file {"duration": s, "words": [[word, start, end], ...]} of the block's voice
   LF_TEXT   : free text for generic scenes (ChapterCard: "3|Four computers, one vote")
+  LF_SFX    : JSON file where the scene writes its sound effects [[time, name, db], ...]
+Inside build(), `self.sfx("pop")` places a sound effect (src/sfx.py) at the current time, so it
+lands exactly on the animation that follows; make_long.py mixes them into the final video.
 Inside build(), `self.cue("word")` waits until that word is spoken (next match after the last cue),
 so animations land on the narration. The scene is padded to the voice duration automatically.
 """
@@ -79,6 +82,11 @@ class TimedScene(MovingCameraScene):
             d = json.loads(Path(f).read_text(encoding="utf-8"))
             self.voice_len, self.words = d["duration"], d["words"]
         self.text = os.environ.get("LF_TEXT", "")
+        self.sounds = []
+
+    def sfx(self, name, db=0.0, delay=0.0):
+        """Sound effect `name` (src/sfx.py SOUNDS) at the current time (+ delay seconds)."""
+        self.sounds.append([round(self.time + delay, 3), name, db])
 
     def word_time(self, word):
         """Start time of the next occurrence of `word` (after the previous cue), or None."""
@@ -129,6 +137,8 @@ class TimedScene(MovingCameraScene):
             self.wait(self.left())
         elif self.time > self.voice_len + 0.5:
             print(f"[timing] scene runs {self.time - self.voice_len:.1f} s longer than its narration")
+        if os.environ.get("LF_SFX"):
+            Path(os.environ["LF_SFX"]).write_text(json.dumps(self.sounds), encoding="utf-8")
 
     def build(self):
         raise NotImplementedError
