@@ -388,9 +388,10 @@ def static_holds(video, min_len=5.0):
 VOICE_LUFS = -16   # narration loudness; YouTube plays back around -14 LUFS
 
 
-def _lufs(path):
-    """Integrated loudness (LUFS) measured by FFmpeg's ebur128 filter."""
-    r = subprocess.run(["ffmpeg", "-nostats", "-i", str(path), "-af", "ebur128", "-f", "null", "-"],
+def _lufs(path, start=0.0, duration=None):
+    """Integrated loudness (LUFS) of a file, or of a part of it, measured by FFmpeg's ebur128 filter."""
+    part = ["-ss", f"{start:.3f}", "-t", f"{duration:.3f}"] if duration else []
+    r = subprocess.run(["ffmpeg", "-nostats", *part, "-i", str(path), "-vn", "-af", "ebur128", "-f", "null", "-"],
                        capture_output=True, text=True)
     return float(r.stderr.rsplit("I:", 1)[1].split("LUFS")[0])
 
@@ -548,7 +549,7 @@ def step_assemble(script, work, slug):
         cmd += ["-i", str(fx)]
         graph.append(f"[{n_in}:a]anull[fx]")
         mix.append("[fx]")
-    graph.append(f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:normalize=0,alimiter=limit=0.95[a]")
+    graph.append(f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:normalize=0,alimiter=limit=0.89:level=false[a]")
     cmd += ["-filter_complex", ";".join(graph), "-map", "0:v", "-map", "[a]"]
     cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-r", str(FPS),
             "-c:a", "aac", "-b:a", "192k", "-shortest", str(out)]
@@ -616,6 +617,7 @@ def step_pack(script, work, folder):
 
 # ---------- Shorts extracts ----------
 SW, SH, FG_Y = 1080, 1920, 440  # 9:16 frame, top of the 16:9 picture inside it
+SHORT_LUFS = -14.0  # extracts are louder than the long mix: platforms never turn quiet Shorts up
 FG_CROP = 0.92  # the Manim layouts keep a safe margin: trim it so the picture is bigger on a phone
 
 
@@ -650,6 +652,7 @@ def step_shorts(script, work, slug, cfg):
         subs = subtitles.build(words, 0.0, dur, font, cfg, SW, SH)
         hook = _hook_image(it["hook_text"], SW) if it.get("hook_text") else None
         head = hook.resize((hook.width // 2, hook.height // 2), Image.LANCZOS) if hook else None
+        gain = SHORT_LUFS - _lufs(video, a, dur)
         fname, _ = file_title(it["title"])
         out = out_dir / f"{n:02d}-{fname}.mp4"
         dec = subprocess.Popen(
@@ -661,7 +664,7 @@ def step_shorts(script, work, slug, cfg):
         enc = subprocess.Popen(
             ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{SW}x{SH}", "-r", str(FPS),
              "-i", "-", "-ss", f"{a:.3f}", "-t", f"{dur:.3f}", "-i", str(video), "-map", "0:v", "-map", "1:a",
-             "-af", f"afade=t=in:d=0.05,afade=t=out:st={max(0, dur - 0.4):.3f}:d=0.4",
+             "-af", f"volume={gain:.2f}dB,alimiter=limit=0.87:level=false,afade=t=in:d=0.05,afade=t=out:st={max(0, dur - 0.4):.3f}:d=0.4",
              "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
              "-c:a", "aac", "-b:a", "192k", "-shortest", str(out)], stdin=subprocess.PIPE)
         size, f = SW * SH * 3, 0

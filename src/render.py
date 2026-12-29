@@ -111,7 +111,7 @@ def render(scenes, narration_wav, out_path, cfg, hook_text=None, sfx=False):
         cmd += ["-i", str(wav)]
         mix.append(f"[{len(chains) + 1}:a]anull[s]")
         chains.append("[s]")
-    mix.append(f"{''.join(chains)}amix=inputs={len(chains)}:duration=first:normalize=0,alimiter=limit=0.89[a]")
+    mix.append(f"{''.join(chains)}amix=inputs={len(chains)}:duration=first:normalize=0,alimiter=limit=0.89:level=false[a]")
     cmd += ["-filter_complex", ";".join(mix), "-map", "0:v", "-map", "[a]"]
     cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", str(out_path)]
