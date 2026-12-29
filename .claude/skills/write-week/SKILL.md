@@ -17,7 +17,8 @@ Input: a week label `YYYY-Www`. Work on that week only.
    News episode: event dated in the month before the publishing month, primary source required.
 3. Write each `weeks/YYYY-Www/NN-slug.json` (format: CLAUDE.md "Script JSON format"):
    - 8-10 scenes, 100-125 words (exclude `[pause]`), one continuous story around one central
-     question (script-structure.md "red thread");
+     question (script-structure.md "red thread"): asked in the first sentence, a mini-twist in
+     the middle, tension rising (risk, deadline, failed attempt), answered only in the last seconds;
    - first sentence ≤ 8 words + `hook_text` (2-5 words, shown big on the first frame, cover frame);
    - title ≤ 60 chars, none of `? : " / \ * < > |` (it becomes the video file name); curious but
      true (editorial-rules.md "Titles and thumbnails"): tease the twist, hide the answer, never invent;
@@ -28,7 +29,8 @@ Input: a week label `YYYY-Www`. Work on that week only.
    `from src.voice import strip_markers` (run with PYTHONPATH=.). Fix until every script is in range.
 4. `.venv/Scripts/python.exe archive.py sync`. If a topic changed: `archive.py check` it and fix its row.
 5. In the plan, for each script replace `_to fill when writing_` with: file + word count + "✅ written",
-   **Facts to check** (3, with URL), **Dropped**, **Concepts explained** (one sentence each, in
+   **Central question** (as written in the hook), **Facts to check** (3, with URL), **Dropped**,
+   **Concepts explained** (one sentence each, in
    `conversation_language` from channel/language.json).
 6. Do not render, do not commit (scripts and plans are local, in .gitignore).
 

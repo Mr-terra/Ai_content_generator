@@ -27,7 +27,9 @@ Project pipeline for the CLAUDE.md workflow "Plan the month". Talk to the user i
 - Order topics inside a week as a small arc (easiest hook first, advanced one last or 3rd).
 - Seasonal fit is a bonus (holidays, anniversaries of the events, launches), never at the cost of variety.
 - Quick-check each topic: a true story with suspense and a technical core, at least 2 reliable
-  sources likely to exist (`channel/editorial-rules.md`). Swap topics that are thin.
+  sources likely to exist (`channel/editorial-rules.md`), and a **central question** that can be
+  asked in the first sentence and held until the last seconds (the red thread,
+  `channel/script-structure.md`). Swap topics that are thin or have no real question.
 - If the backlog drops under 5 themes after this month, propose new themes (6 topics each, same
   format, domain in parentheses) to add to `topics/backlog.md`.
 
@@ -49,7 +51,8 @@ Present to the user, in `conversation_language`, compactly:
 1. Write `plans/YYYY-MM.md` (keep what already exists in it, e.g. finished scripts' notes and the
    "Closings used" table). Per week: theme, dates, then for each episode a header
    `### NN — title` with the target file `weeks/YYYY-Www/NN-slug.json` and the fields
-   "Facts to check", "Dropped", "Concepts explained" left as `_to fill when writing_`.
+   "Central question" (one line, from the quick-check), then "Facts to check", "Dropped",
+   "Concepts explained" left as `_to fill when writing_`.
    Add "Images to look for" where NASA has nothing relevant.
 2. Archive every planned topic (themed and news):
    `.venv/Scripts/python.exe archive.py add YYYY-Www NN "Topic" "Key subject, other key subject"`.
