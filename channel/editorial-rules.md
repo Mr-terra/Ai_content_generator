@@ -18,6 +18,15 @@
   electric yellow accent (cyan only on dark backgrounds, never on a blue sky), nothing in the bottom-right corner.
 - Sensitive topics (victims, accidents) keep a respectful tone: curiosity about the technology, not the tragedy.
 
+## Lightness and humour
+- A few light touches keep viewers relaxed between tense passages: 3-5 per long video, at most 1
+  per Short (optional). The audience is American: dry understatement, deadpan asides, everyday
+  tech or school references ("turn it off and on again", "no copying homework", "room for a few
+  thousand cat pictures"), sports metaphors. One short sentence, then back to the story.
+- The joke must stay true (no invented detail) and land on a fact, not on a person.
+- Never near accidents, deaths or victims; no politics, no nations or groups as punchlines,
+  no sarcasm about the people in the story.
+
 ## Accuracy
 - Every figure or date has a source in the `sources` field. Research with WebSearch.
 - At least 2 reliable sources per topic.

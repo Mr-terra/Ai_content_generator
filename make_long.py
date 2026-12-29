@@ -106,7 +106,7 @@ def _manim(scene_file, scene, out, env_extra, media):
     if r.returncode or not found:
         return f"{scene}: FAILED\n{r.stderr[-1500:]}"
     shutil.move(str(found[0]), out)
-    notes = [l for l in (r.stdout + r.stderr).splitlines() if l.startswith(("[cue]", "[timing]"))]
+    notes = [l for l in (r.stdout + r.stderr).splitlines() if l.startswith(("[cue]", "[timing]", "[safe]"))]
     return f"{scene}: ok" + ("".join(f"\n    {n}" for n in notes))
 
 
@@ -365,7 +365,7 @@ def step_assemble(script, work, slug):
         # back up in pauses and on chapter cards
         mgain = VOICE_LUFS + script.get("music_db", -14) - _lufs(music)
         cmd += ["-i", str(music), "-filter_complex",
-                f"{voice},asplit=2[v][sc];[2:a]volume={mgain:.2f}dB[mb];"
+                f"{voice},asplit=2[v][sc];[2:a]volume={mgain:.2f}dB,equalizer=f=2500:t=q:w=1.0:g=-5,equalizer=f=1000:t=q:w=1.0:g=-2[mb];"
                 "[mb][sc]sidechaincompress=threshold=0.02:ratio=4:attack=40:release=700[m];"
                 "[v][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]",
                 "-map", "0:v", "-map", "[a]"]

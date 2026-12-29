@@ -56,7 +56,7 @@ def badge(text, color=CYAN, r=0.34, size=22):
 
 
 def header(text, color=GOLD, size=40):
-    return T(text, size, color).to_edge(UP, buff=0.6)
+    return T(text, size, color).to_edge(UP, buff=0.85)
 
 
 def arrow(a, b, color=CYAN, buff=0.12, width=4):
@@ -99,13 +99,31 @@ class TimedScene(MovingCameraScene):
     def left(self):
         return max(0.0, self.voice_len - self.time)
 
-    DRIFT = 0.025  # slow camera push-in over the scene: never a frozen frame (long-video pacing rule)
+    MARGIN = 1.06  # camera starts 6 % wider than the layout: a safe margin on every edge
+    DRIFT = 0.025  # slow pull-back over the scene: never a frozen frame, and never crops anything
+    SAFE_X, SAFE_Y = 6.9, 3.55  # layout coordinates that stay comfortably inside the picture
+
+    def play(self, *args, **kwargs):
+        super().play(*args, **kwargs)
+        self._check_safe()
+
+    def _check_safe(self):
+        """Print "[safe]" once per text that leaves the safe area (text too close to an edge)."""
+        seen = self.__dict__.setdefault("_unsafe", set())
+        for m in self.mobjects:
+            for sub in m.get_family():
+                if isinstance(sub, Text) and sub.text not in seen and sub.get_fill_opacity() > 0.05:
+                    if (sub.get_right()[0] > self.SAFE_X or sub.get_left()[0] < -self.SAFE_X
+                            or sub.get_top()[1] > self.SAFE_Y or sub.get_bottom()[1] < -self.SAFE_Y):
+                        seen.add(sub.text)
+                        print(f"[safe] text near the edge: {sub.text[:40]!r}")
 
     def construct(self):
+        import math
+        self.camera.frame.scale(self.MARGIN)
         if self.DRIFT:
-            import math
-            k = -math.log(1 - self.DRIFT) / max(self.voice_len, 1.0)
-            self.camera.frame.add_updater(lambda m, dt: m.scale(math.exp(-k * dt)))
+            k = math.log(1 + self.DRIFT) / max(self.voice_len, 1.0)
+            self.camera.frame.add_updater(lambda m, dt: m.scale(math.exp(k * dt)))
         self.build()
         if self.left() > 0.02:
             self.wait(self.left())
@@ -128,6 +146,7 @@ class ChapterCard(TimedScene):
         n = big(f"{int(num):02d}", 150, GOLD)
         line = Line(LEFT * 3, RIGHT * 3, color=GOLD, stroke_width=4)
         t = T(title.upper(), 48)
+        t.scale_to_fit_width(min(t.width, 12.0))
         g = VGroup(n, line, t).arrange(DOWN, buff=0.35)
         self.play(FadeIn(n, shift=DOWN * 0.3), Create(line), run_time=0.6)
         self.play(Write(t), run_time=0.7)
