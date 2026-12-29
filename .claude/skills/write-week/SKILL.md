@@ -11,7 +11,8 @@ Input: a week label `YYYY-Www`. Work on that week only.
    files) and its "Closings used" table; `channel/channel.md` (format, tone, word range),
    `channel/script-structure.md`, `channel/editorial-rules.md`; one existing script of a previous
    week as a format example. Do not read other weeks' scripts.
-2. Research each topic (WebSearch, standard mode; WebFetch only for a primary page you must quote).
+2. Research each topic with WebSearch in `standard` mode; use `extended` only for the news episode
+   or when standard results are thin. WebFetch only for a primary page you must quote.
    Keep 3 key facts per topic with a reliable source each. Drop what has a single weak source.
    News episode: event dated in the month before the publishing month, primary source required.
 3. Write each `weeks/YYYY-Www/NN-slug.json` (format: CLAUDE.md "Script JSON format"):

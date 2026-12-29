@@ -11,7 +11,7 @@ posters, diagrams with captions or mission patches, no anaglyphs, no identifiabl
 real protagonist of the story unless it is them (NASA archive photos of the real people are fine).
 
 1. `.venv/Scripts/python.exe preview_images.py weeks/YYYY-Www` then Read each
-   `output/preview/YYYY-Www/<script>.jpg` (small tiles; add `--large` only if a tile is unreadable).
+   `output/preview/YYYY-Www/<script>.jpg`.
 2. For each bad tile, find a replacement:
    `.venv/Scripts/python.exe explore_images.py "nasa|query" "pixabay|query"` and Read
    `output/preview/explore.jpg` (row = query, number = image_pick). NASA for space subjects

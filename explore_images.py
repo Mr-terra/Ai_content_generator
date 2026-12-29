@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from src.images import fetch_image, open_rgb
 
-W, H, LABEL, PICKS = 160, 200, 24, 6
+W, H, LABEL, PICKS = 240, 300, 30, 6
 
 
 def main(args):
@@ -20,7 +20,7 @@ def main(args):
         sys.exit(__doc__)
     sheet = Image.new("RGB", (W * PICKS, (H + LABEL) * len(args)), (20, 20, 20))
     d = ImageDraw.Draw(sheet)
-    font = ImageFont.truetype("assets/fonts/Montserrat-ExtraBold.ttf", 14)
+    font = ImageFont.truetype("assets/fonts/Montserrat-ExtraBold.ttf", 18)
     for r, arg in enumerate(args):
         src, query = arg.split("|", 1)
         y = r * (H + LABEL)

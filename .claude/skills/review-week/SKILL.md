@@ -1,11 +1,13 @@
 ---
 name: review-week
-description: Critic review of one week's scripts (story, facts, dates, word count, varied hooks and closings, explained terms) with direct fixes. Use for "review" / "relecture" of a week.
+description: Critic review of a week's riskiest scripts (the Sunday news episode and the advanced episode) with direct fixes. Use for "review" / "relecture" of a week.
 ---
 
 # Review one week
 
-Input: `YYYY-Www`. Read the week's scripts, the week's plan section, "Closings used", and
+Input: `YYYY-Www`. Review only two scripts: the news episode (`*-sunday-*.json`) and the episode
+marked "(advanced)" in the plan (unless the user names other scripts). For the others, only run the
+mechanical checks below (word count, title characters, closings) without rewriting. Read those scripts, the week's plan section, "Closings used", and
 `channel/script-structure.md`. Check each script:
 - one coherent story (mystery → stakes → mechanism → resolution → punchline), each scene answering the previous one;
 - every factual claim backed by the plan's "Facts to check" or the script's sources; dates exact

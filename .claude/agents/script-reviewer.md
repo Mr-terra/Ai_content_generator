@@ -1,6 +1,6 @@
 ---
 name: script-reviewer
-description: Critic review of one week's scripts with direct fixes. Give it the week label (YYYY-Www).
+description: Critic review of a week's news and advanced scripts with direct fixes. Give it the week label (YYYY-Www).
 model: sonnet
 tools: Read, Edit, Bash, Glob, Grep, WebSearch
 skills:

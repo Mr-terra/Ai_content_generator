@@ -77,7 +77,7 @@ passing only the week label. Agents return short summaries; relay what matters t
 |---|---|---|---|
 | Plan the month | `planner` (sonnet) | `plan-month` | relays the proposal, waits for validation, then writes `plans/YYYY-MM.md`, `archive.py add`, backlog 📅 (skill step 5) |
 | Write the scripts | `script-writer` (sonnet) | `write-week` | one call per week |
-| Review | `script-reviewer` (sonnet) | `review-week` | relays fixes needing a decision |
+| Review (news + advanced episodes only) | `script-reviewer` (sonnet) | `review-week` | relays fixes needing a decision |
 | Check images | `image-checker` (haiku) | `check-images` | before rendering |
 | Produce | `producer` (haiku) | `produce-week` | relays durations, past slots |
 
@@ -87,6 +87,8 @@ passing only the week label. Agents return short summaries; relay what matters t
   automation (platform terms). Never publish anything. Once the user confirms publication,
   run `.venv/Scripts/python.exe archive.py publish YYYY-Www [NN ...]`.
 - Without agents (or for a quick fix), follow the same skills directly.
+- Token budget: one conversation per month (the user runs `/clear` after a month is produced);
+  WebSearch `standard` by default, `extended` only for news; full-size contact sheets (user choice).
 
 ## Installation
 When the user asks to install the project (or on the first session), proceed in order.
