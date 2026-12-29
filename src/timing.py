@@ -1,4 +1,4 @@
-"""Word timings for engines that do not return them (Voicebox, Chatterbox).
+"""Word timings for engines that do not return them (Chatterbox).
 
 faster-whisper (MIT code, MIT Whisper weights) transcribes the audio with word timestamps,
 then the heard words are mapped back onto the script's own words.

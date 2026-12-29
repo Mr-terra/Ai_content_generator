@@ -11,7 +11,6 @@ Everything is configurable in `channel/` so you can build your own channel.
 1. **Voice**: [Chatterbox](https://github.com/resemble-ai/chatterbox) locally (expressive, MIT), cloning a reference clip
    made with [Kokoro](https://github.com/hexgrad/kokoro); or Kokoro alone (fast, per-word timestamps).
    Micro pauses are added between sentences automatically.
-   Optional: any commercially licensed engine of [Voicebox](https://github.com/jamiepine/voicebox).
 2. **Images**: automatic search and download from the [NASA Image Library](https://images.nasa.gov),
    or your own images.
 3. **Rendering**: 1080×1920, slow zoom, vignette, subtitles synced word by word with the current
@@ -27,7 +26,7 @@ Everything is configurable in `channel/` so you can build your own channel.
 
 ## Installation
 ```powershell
-git clone --recurse-submodules https://github.com/Mr-terra/Ai_content_generator.git
+git clone https://github.com/Mr-terra/Ai_content_generator.git
 cd Ai_content_generator
 powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
@@ -66,14 +65,13 @@ Kokoro voices exist for English, Spanish, French, Hindi, Italian, Japanese, Port
 ### `config.json`
 | Key | Purpose |
 |---|---|
-| `tts` | `"chatterbox"` (default), `"kokoro"` or `"voicebox"` |
+| `tts` | `"chatterbox"` (default) or `"kokoro"` |
 | `chatterbox_voice`, `chatterbox_exaggeration`, `chatterbox_cfg_weight`, `chatterbox_seed` | Chatterbox: reference clip whose timbre is copied (your own voice or a synthetic one only), expressiveness (0.5 = natural, higher = more animated, higher pitch), pacing/adherence to the reference, fixed seed |
 | `voice`, `lang_code` | Kokoro voice (`bm_george` = British male) and language (`a` US English, `b` UK English, `e` es, `f` fr, `h` hi, `i` it, `j` ja, `p` pt-br, `z` zh) |
 | `speed` | voice speed (1.0 = normal; Kokoro only) |
 | `pause_marker` | silence (s) inserted by a `[pause]` marker in a narration, e.g. before the call to action |
 | `image_sources` | image sources tried in order (`pexels`, `pixabay`, `nasa`); keys in `.env` (copy `.env.example`) |
 | `sentence_pause` | micro pause (s) added automatically between sentences (`. ! ? …` followed by a new sentence); 0 = off. No pause between two very short sentences (under `sentence_pause_min_words`, default 3) so beats like "Then again. And again!" keep their rhythm |
-| `voicebox_url`, `voicebox_profile`, `voicebox_engine`, `voicebox_language`, `voicebox_seed`, `voicebox_instruct` | Voicebox server, voice profile name, engine, language code, fixed seed (keeps a designed voice identical across scenes), optional delivery instruction |
 | `width`, `height`, `fps` | video format |
 | `zoom` | amplitude of the slow zoom on images |
 | `font`, `font_size` | subtitle font (.ttf path) and size |
@@ -117,29 +115,6 @@ Claude never publishes anything itself.
 ```
 Script format: see `CLAUDE.md`, section "Script JSON format".
 
-## Optional: Voicebox voices
-[Voicebox](https://github.com/jamiepine/voicebox) (MIT) is included as a git submodule in `voicebox/`.
-1. Install Python 3.12 (`winget install -e --id Python.Python.3.12`): the Voicebox server requires exactly 3.12.
-2. `powershell -ExecutionPolicy Bypass -File voicebox_server.ps1`: installs the server on first run
-   (its own venv in `voicebox/backend/venv`, data in `cache/voicebox-data`) and starts it on
-   http://127.0.0.1:17493. Keep this terminal open.
-3. Create a voice profile (API docs at http://127.0.0.1:17493/docs), for example a voice designed
-   from a description, without cloning anyone:
-   ```powershell
-   curl.exe -X POST http://127.0.0.1:17493/profiles -H "Content-Type: application/json" -d '{\"name\":\"Storyteller\",\"language\":\"en\",\"voice_type\":\"designed\",\"default_engine\":\"qwen_voice_design\",\"design_prompt\":\"A deep, calm British male documentary narrator\"}'
-   curl.exe -X POST http://127.0.0.1:17493/models/download -H "Content-Type: application/json" -d '{\"model_name\":\"qwen-voice-design-1.7B\"}'
-   ```
-4. `.venv\Scripts\python.exe -m pip install -r requirements-voicebox.txt` (faster-whisper, for subtitle timing).
-5. In `config.json`: `"tts": "voicebox"`, `voicebox_profile`, `voicebox_engine`, `voicebox_language`, and a fixed
-   `voicebox_seed` so a designed voice stays the same on every scene.
-
-Voicebox voices are usually slower than Kokoro at speed 1.1 (`speed` does not apply): re-measure the words per
-second and adjust the word range in `channel/channel.md`.
-
-Only engines whose weights allow commercial use are accepted: `kokoro`, `qwen`, `qwen_custom_voice`,
-`qwen_voice_design`, `luxtts`, `chatterbox`, `chatterbox_turbo`. `omnivoice` (CC-BY-NC, non-commercial)
-and `tada` (Llama community licence) are refused, and `voicebox_server.ps1` never installs them.
-
 ## Licences and rights
 - This project: MIT (`LICENSE`).
 - Montserrat font: SIL Open Font License (`assets/fonts/OFL.txt`).
@@ -154,8 +129,7 @@ channel/      channel settings (language, identity, domains, schedule, rules, me
 topics/       topic pool (backlog.md), archive of used topics (archive.md)
 plans/        monthly plans
 weeks/        JSON scripts, one ISO week per folder (local); weeks/example/ is committed
-src/          voice (voice.py, tts_chatterbox.py, tts_voicebox.py, timing.py), images and NASA footage (images.py), subtitles (subtitles.py), rendering (render.py), sound effects (sfx.py)
-voicebox/     Voicebox (git submodule, optional)
+src/          voice (voice.py, tts_chatterbox.py, timing.py), images and NASA footage (images.py), subtitles (subtitles.py), rendering (render.py), sound effects (sfx.py)
 make_short.py entry point (Shorts)
 make_long.py  long videos: voice, pacing check, Manim animations (src/manim_kit.py), photos and footage, sound effects, chapters, captions .srt, 3 thumbnails (src/thumbnail.py), upload folder, Shorts extracts
 analytics.py  report from YouTube Studio CSV exports (analytics/, local) -> channel/learnings.md
@@ -168,5 +142,4 @@ plan_month.py planning facts for a month (ISO weeks, backlog, closings used); us
 explore_images.py candidate images (picks 0-5) for queries, to fix a scene's image
 config.json   technical settings
 setup.ps1     installation
-voicebox_server.ps1  Voicebox server setup + start (optional)
 ```

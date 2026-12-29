@@ -44,9 +44,6 @@
   inaudible Perth watermark (marks the audio as AI-generated; no effect on monetization).
   Optional multilingual extras are not installed (pykakasi is GPL).
 - Kokoro: Apache-2.0 weights, preset voices, commercial use allowed.
-- Voicebox: only engines whose weights allow commercial use are accepted by
-  `src/tts_voicebox.py` (Kokoro, Qwen3-TTS family, LuxTTS, Chatterbox).
-  OmniVoice (CC-BY-NC) and TADA (Llama community licence) are refused.
 - Voice cloning: only from your own voice, or a voice you have written permission to use.
   The model's open licence covers the software, not the identity of the person whose voice is cloned.
 

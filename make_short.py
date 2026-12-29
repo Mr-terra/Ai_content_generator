@@ -88,11 +88,10 @@ def image_credit_line(credits):
     return "Images: " + ", ".join(f"{s} ({', '.join(n)})" if n else s for s, n in by_source.items())
 
 
-# Video language (channel/language.json) -> Kokoro lang_code(s) and Voicebox language code
+# Video language (channel/language.json) -> Kokoro lang_code(s); "" = Kokoro has no such voice
 LANGS = {
-    "english": ("ab", "en"), "spanish": ("e", "es"), "french": ("f", "fr"), "hindi": ("h", "hi"),
-    "italian": ("i", "it"), "japanese": ("j", "ja"), "portuguese": ("p", "pt"), "chinese": ("z", "zh"),
-    "german": ("", "de"), "korean": ("", "ko"), "russian": ("", "ru"),
+    "english": "ab", "spanish": "e", "french": "f", "hindi": "h", "italian": "i", "japanese": "j",
+    "portuguese": "p", "chinese": "z", "german": "", "korean": "", "russian": "",
 }
 
 
@@ -105,14 +104,12 @@ def check_language(cfg):
     if lang not in LANGS:
         print(f"[!] video_language '{lang}' unknown to the checker, make sure the voice speaks it")
         return
-    kokoro_codes, vb_code = LANGS[lang]
+    kokoro_codes = LANGS[lang]
     if cfg.get("tts", "kokoro") == "kokoro" and cfg["lang_code"] not in kokoro_codes:
-        hint = f"lang_code one of '{kokoro_codes}'" if kokoro_codes else 'tts "voicebox" (Kokoro has no such voice)'
-        print(f"[!] Video language is {lang} but Kokoro lang_code is '{cfg['lang_code']}': use {hint}")
-    if cfg.get("tts") == "voicebox" and cfg.get("voicebox_language") != vb_code:
-        print(f"[!] Video language is {lang}: set voicebox_language to '{vb_code}'")
+        hint = f"use lang_code one of '{kokoro_codes}'" if kokoro_codes else "Kokoro has no voice for this language"
+        print(f"[!] Video language is {lang} but Kokoro lang_code is '{cfg['lang_code']}': {hint}")
     if cfg.get("tts") == "chatterbox" and lang != "english":
-        print(f'[!] Video language is {lang} but the Chatterbox engine here is English only: use tts "kokoro" or "voicebox"')
+        print(f'[!] Video language is {lang} but the Chatterbox engine here is English only: use tts "kokoro"')
 
 
 def main():

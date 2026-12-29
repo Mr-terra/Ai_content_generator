@@ -1,7 +1,5 @@
 """Text-to-speech front end. Engine chosen by config.json "tts":
 - "kokoro"   : Kokoro-82M in-process (default, Apache-2.0, word timestamps included)
-- "voicebox" : a running Voicebox server (see voicebox/ and src/tts_voicebox.py),
-               word timestamps recovered with faster-whisper
 - "chatterbox": Chatterbox in-process (MIT), expressive voice cloned from a reference clip,
                word timestamps recovered with faster-whisper (src/tts_chatterbox.py)
 """
@@ -99,9 +97,6 @@ def _engine(cfg):
     engine = cfg.get("tts", "kokoro")
     if engine == "kokoro":
         return _kokoro
-    if engine == "voicebox":
-        from src import tts_voicebox
-        return tts_voicebox.synth
     if engine == "chatterbox":
         from src import tts_chatterbox
         return tts_chatterbox.synth
