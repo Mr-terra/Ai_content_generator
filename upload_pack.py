@@ -40,7 +40,7 @@ DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sun
 
 
 def slot_time(week, ep, cfg):
-    """Datetime of an episode's slot: ISO week + "<day> HH:MM" from channel/publishing.json."""
+    """Datetime of a slot ("01".."06" or "sunday"): ISO week + "<day> HH:MM" from channel/publishing.json."""
     spec = cfg["slots"].get(ep)
     if not spec:
         return None
@@ -78,7 +78,7 @@ def main():
         for script in sorted((ROOT / "weeks" / week).glob("*.json")):
             ep, slug = script.stem[:2], script.stem
             video = ROOT / "output" / week / slug / f"{slug}.mp4"
-            when = slot_time(week, ep, cfg)
+            when = slot_time(week, "sunday" if "-sunday-" in slug else ep, cfg)
             if not video.exists():
                 missing.append(f"{week}/{slug}")
                 continue

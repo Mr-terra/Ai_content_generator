@@ -17,7 +17,8 @@ Project pipeline for the CLAUDE.md workflow "Plan the month". Talk to the user i
    If one is empty or missing, stop and ask the user to fill it.
 
 ## 2. Themes and topics
-- One theme per ISO week, 4 themed topics (episodes 01-04) per `channel/schedule.md`.
+- One theme per ISO week, 6 themed topics (episodes 01-06, Monday-Saturday) per `channel/schedule.md`.
+  Backlog themes written with 4 topics need 2 more: complete them (same theme, archive-checked).
   Keep themes and topics already started (existing `weeks/` scripts).
 - Variety (`channel/domains.md`): no two consecutive weeks in the same domain; one domain at most
   2 weeks in the month. At most one "(advanced)" topic per week (`channel/channel.md`).
@@ -27,7 +28,7 @@ Project pipeline for the CLAUDE.md workflow "Plan the month". Talk to the user i
 - Seasonal fit is a bonus (holidays, anniversaries of the events, launches), never at the cost of variety.
 - Quick-check each topic: a true story with suspense and a technical core, at least 2 reliable
   sources likely to exist (`channel/editorial-rules.md`). Swap topics that are thin.
-- If the backlog drops under 5 themes after this month, propose new themes (4 topics each, same
+- If the backlog drops under 5 themes after this month, propose new themes (6 topics each, same
   format, domain in parentheses) to add to `topics/backlog.md`.
 
 ## 3. News candidates (if `channel/schedule.md` has a news episode)
@@ -39,7 +40,7 @@ Project pipeline for the CLAUDE.md workflow "Plan the month". Talk to the user i
 
 ## 4. Propose, then wait
 Present to the user, in `conversation_language`, compactly:
-- a table: week, dates, theme, domain, the 4 topics (advanced flagged);
+- a table: week, dates, theme, domain, the 6 topics (advanced flagged);
 - the news candidates (numbered) with a suggested pick per Sunday;
 - new backlog themes, if any.
 **Wait for validation before writing any file.**

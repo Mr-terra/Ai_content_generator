@@ -5,8 +5,16 @@
     "02": "tuesday 18:00",
     "03": "wednesday 18:00",
     "04": "thursday 18:00",
-    "05": "sunday 18:00"
+    "05": "friday 18:00",
+    "06": "saturday 18:00",
+    "sunday": "sunday 18:00"
   },
-  "platforms": ["YouTube", "TikTok", "Facebook", "Instagram"],
-  "youtube_settings": "Category: Science & Technology. Audience: not made for kids. Altered or synthetic content: yes (AI voice)."
+  "platforms": [
+    "YouTube",
+    "TikTok",
+    "Facebook",
+    "Instagram"
+  ],
+  "youtube_settings": "Category: Science & Technology. Audience: not made for kids. Altered or synthetic content: yes (AI voice).",
+  "slots_note": "Episode number -> slot; a script whose file name contains '-sunday-' uses the 'sunday' slot."
 }

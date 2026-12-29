@@ -5,11 +5,15 @@
 ## Planning unit
 The month, split into ISO weeks (`weeks/YYYY-Www/`).
 
-## One week = 5 Shorts
-- **Episodes 01 to 04 — themed**: a theme shared by the week, true stories.
-  Files `01-<slug>.json` to `04-<slug>.json`.
-- **Episode 05 — news special (Sunday)**: a notable news item from the previous month.
-  Does not need to follow the week's theme. File `05-sunday-<slug>.json`.
+## One week = 7 Shorts (one per day)
+- **Episodes 01 to 06 — themed (Monday to Saturday)**: a theme shared by the week, true stories.
+  Files `01-<slug>.json` to `06-<slug>.json`.
+- **Episode 07 — news special (Sunday)**: a notable news item from the previous month.
+  Does not need to follow the week's theme. File `07-sunday-<slug>.json`.
   Detailed rules in `script-structure.md`.
 
-To disable the news episode, delete the "Episode 05" line above.
+To disable the news episode, delete the "Episode 07" line above (and its slot in `publishing.json`).
+
+History: until 2026-12 (weeks 2026-W49 to 2026-W53), a week had 5 Shorts: episodes 01-04
+(Monday-Thursday) and the news special `05-sunday-<slug>.json`. The `-sunday-` in a file name
+always selects the Sunday slot.

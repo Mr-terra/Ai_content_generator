@@ -36,8 +36,8 @@ File: `weeks/2026-W49/02-ariane-501.json`. Angle: software reused from Ariane 4 
 converting a 64-bit value to 16 bits. Primary source: ESA inquiry board report.
 Facts / Dropped / Concepts: _to fill when writing_
 
-### 05 — Sunday news: (title)
-File: `weeks/2026-W49/05-sunday-<slug>.json`. Event, exact date, sources found, what to verify.
+### 07 — Sunday news: (title)
+File: `weeks/YYYY-Www/07-sunday-<slug>.json` (05 until 2026-W53). Event, exact date, sources found, what to verify.
 
 **Images to look for**: Pexels keywords when NASA has nothing relevant.
 

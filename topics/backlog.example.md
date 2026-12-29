@@ -3,7 +3,7 @@
 > Copy this file to `topics/backlog.md` (setup.ps1 does it on first install), then replace the
 > themes with your own. `topics/backlog.md` stays local: it is in .gitignore.
 >
-> Format: one `## Theme (domain)` per theme, 4 topics each (one week = 4 themed episodes).
+> Format: one `## Theme (domain)` per theme, 6 topics each (one week = 6 themed episodes, Monday-Saturday).
 > `(advanced)` marks the more technical topic of a theme. Planning adds `📅 YYYY-Www` to a topic;
 > `✅` marks a written script. Keep at least 5 unplanned themes (Claude expands the list).
 
