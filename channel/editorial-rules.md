@@ -24,6 +24,9 @@
   tech or school references ("turn it off and on again", "no copying homework", "room for a few
   thousand cat pictures"), sports metaphors. One short sentence, then back to the story.
 - The joke must stay true (no invented detail) and land on a fact, not on a person.
+- Back each spoken joke with a small visual gag in the same flat style, on the same word
+  (long videos: a cat icon popping up, a sad face on the voted-out box, a power button that
+  blinks off and on, an eye that blinks). Small, quick (under 1.5 s), never covering the diagram.
 - Never near accidents, deaths or victims; no politics, no nations or groups as punchlines,
   no sarcasm about the people in the story.
 
