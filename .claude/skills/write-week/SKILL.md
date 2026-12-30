@@ -26,7 +26,9 @@ Input: a week label `YYYY-Www`. Work on that week only.
    - a named person and their decision when the sources allow it (facts only, no invented quotes);
    - title ≤ 60 chars, none of `? : " / \ * < > |` (it becomes the video file name); curious but
      true (editorial-rules.md "Titles and thumbnails"): tease the twist, hide the answer, never invent;
-   - ending = the answer + a loop line that flows into the first sentence; no call to action;
+   - ending = the answer + a loop line that flows into the first sentence (one natural sentence when read end to
+     start), and a last picture that leads into the first one; no call to action;
+   - 3-4 light touches (editorial-rules.md "Lightness and humour"), at least two spoken; none if people died;
    - hooks varied across the week (no two hooks starting the same way);
    - each image shows what the sentence says (editorial-rules.md "Images"), and the picture changes every
      3-4 s: for a longer scene use `"images"` (2-3 entries, `"cue"` word if useful) or an animation;

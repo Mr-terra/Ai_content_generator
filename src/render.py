@@ -106,6 +106,20 @@ def archive_piece(src, start, duration, db, tmp):
     return sf.read(out, dtype="float32")[0]
 
 
+LOOP_FADE = 2.0  # seconds
+
+
+def _loop_bed(x, n, k):
+    """First n samples of the music, made to loop: what follows the end fades out over the first k samples,
+    so a replayed Short goes on without a gap or a jump in the music."""
+    k = min(k, len(x) - n, n)
+    bed = x[:n].copy()
+    if k > 0:
+        a = np.linspace(0, np.pi / 2, k, dtype=np.float32)[:, None]
+        bed[:k] = bed[:k] * np.sin(a) + x[n:n + k] * np.cos(a)
+    return bed
+
+
 def audio_mix(narration_wav, sfx_wav, music, cfg, work):
     """FFmpeg inputs (numbered from 1, input 0 is the picture) and filter graph -> [a].
 
@@ -119,8 +133,10 @@ def audio_mix(narration_wav, sfx_wav, music, cfg, work):
     if music:
         bed = Path(work) / "music.wav"  # the part heard, so that its level is measured on that part
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-stream_loop", "-1", "-i", str(music["path"]),
-                        "-t", f"{total:.3f}", "-ar", "48000", "-ac", "2",
-                        "-af", f"atrim=start={music.get('start', 0)},asetpts=PTS-STARTPTS,afade=t=in:d=0.05,afade=t=out:st={max(0.0, total - 0.05):.3f}:d=0.05", str(bed)], check=True)
+                        "-t", f"{total + LOOP_FADE:.3f}", "-ar", "48000", "-ac", "2", "-c:a", "pcm_f32le",
+                        "-af", f"atrim=start={music.get('start', 0)},asetpts=PTS-STARTPTS", str(bed)], check=True)
+        x, sr = sf.read(bed, dtype="float32")
+        sf.write(bed, _loop_bed(x, round(total * sr), round(LOOP_FADE * sr)), sr, subtype="FLOAT")
         gain = SHORT_LUFS + cfg.get("music_db", -14) + music.get("db", 0) - _lufs(bed)
         inputs += ["-i", str(bed)]
         graph += [f"[2:a]volume={gain:.2f}dB,equalizer=f=2500:t=q:w=1.0:g=-5,equalizer=f=1000:t=q:w=1.0:g=-2[mb]",

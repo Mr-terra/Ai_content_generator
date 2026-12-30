@@ -59,8 +59,8 @@
 - No cut-off text inside an image.
 
 ## Lightness and humour
-- A few light touches keep viewers relaxed between tense passages: 3-5 per long video, 1-2 per
-  Short (from 2027-W03, user's request). The audience is American: dry understatement, deadpan asides, everyday
+- A few light touches keep viewers relaxed between tense passages: 3-5 per long video, 3-4 per
+  Short (from 2027-W03, user's request, raised from 1-2 on 2026-12-30), spread over the video, at least two of them spoken. The audience is American: dry understatement, deadpan asides, everyday
   tech or school references ("turn it off and on again", "no copying homework", "room for a few
   thousand cat pictures"), sports metaphors. One short sentence, then back to the story.
 - The joke must stay true (no invented detail) and land on a fact, not on a person.

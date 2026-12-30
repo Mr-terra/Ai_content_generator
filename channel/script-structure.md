@@ -29,6 +29,10 @@ along the way.
 4. **Answer + loop (last 5-8 s)**: the answer to the central question, then a last sentence
    that runs straight into the first sentence of the script, so the replay feels seamless
    (e.g. last: "...and that is exactly why" → first: "NASA never trusted a single computer.").
+   The loop is a rule, not a bonus (user's request, 2026-12-30): read the last sentence then the first one aloud, they
+   must make one natural sentence or a natural exchange (last: "And now you know..." → first: "Who fixes a telescope
+   nobody visits anymore?"). The picture loops too: the last shot leads into the first (same image, or one clip
+   cut so that its end is where the Short starts). The music loops by itself (`src/render.py`).
    No call to action, no "subscribe", no "that's it": the follow invitation goes in the pinned
    comment and the description.
 
