@@ -67,8 +67,8 @@
 - Back each spoken joke with a small visual gag in the same flat style, on the same word
   (long videos: a cat icon popping up, a sad face on the voted-out box, a power button that
   blinks off and on, an eye that blinks; Shorts from 2027-W03: same idea with `anim` or a picture). Small, quick (under 1.5 s), never covering the diagram.
-- **Memes** (from 2027-W03): use the format, not the picture. Redraw it in the channel's style with our own characters or
-  machines (two-choice panel, "this is fine" mood, expectation vs reality, a caption on a real NASA photo). Never paste
+- **Memes** (from 2027-W03): use the format, not the picture. Redraw it in the channel's style with the machines
+  of the story, never a mascot or recurring character (two-choice panel, "this is fine" mood, expectation vs reality, a caption on a real NASA photo). Never paste
   a known meme image, film still, GIF or celebrity face: someone owns it, and the videos are monetized (`media.md`).
   Prefer formats that last to the trend of the week, and keep the story clear for someone who does not know the meme.
 - Zero joke or meme in a Short about deaths or injuries.
