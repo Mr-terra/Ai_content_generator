@@ -107,6 +107,7 @@ passing only the week label. Agents return short summaries; relay what matters t
 | Plan the month | `planner` (sonnet) | `plan-month` | relays the proposal, waits for validation, then writes `plans/YYYY-MM.md`, `archive.py add`, backlog 📅 (skill step 5) |
 | Write the scripts | `script-writer` (sonnet) | `write-week` | one call per week |
 | Review (news + advanced episodes only) | `script-reviewer` (sonnet) | `review-week` | relays fixes needing a decision |
+| Viewer test (every Short, from 2027-W03) | `viewer-tester` (sonnet) | `viewer-test` | pastes the narration only, applies the fixes |
 | Check images | `image-checker` (haiku) | `check-images` | before rendering |
 | Check hooks (every Short) | `hook-checker` (haiku) | `check-hooks` | applies the accepted rewrites |
 | Produce | `producer` (haiku) | `produce-week` | relays durations, past slots |
