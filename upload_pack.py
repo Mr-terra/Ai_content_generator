@@ -10,6 +10,7 @@ Creates output/shorts/upload/YYYY-MM/:
 - one folder per publishing slot (e.g. "2026-12-01_Tue-18h00/") holding the video named after its
   title, so the platforms pre-fill the title from the file name. Characters Windows forbids in file
   names (? : " etc.) are replaced by look-alikes: UPLOAD.md flags those titles to paste by hand;
+- in the same folder, DESCRIPTION.txt: the texts to paste for that video, platform by platform;
 - UPLOAD.md: for each video, its slot (channel/publishing.json), title, description and hashtags
   per platform, ready to copy, with a checkbox per platform.
 Once a video is online everywhere, mark it published: archive.py publish YYYY-Www NN
@@ -67,6 +68,17 @@ def captions(d):
     }
 
 
+def paste_sheet(path, d, when, platforms, notes=()):
+    """Plain text file beside a video: everything to paste, platform by platform."""
+    lines = [f"PUBLISH: {when}", *notes, ""]
+    for platform, fields in captions(d).items():
+        if platform in platforms:
+            lines += ["=" * 60, platform.upper(), "=" * 60, ""]
+            for field, text in fields.items():
+                lines += [f"--- {field} ---", text, ""]
+    path.write_text("\n".join(lines), encoding="utf-8")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     if len(sys.argv) != 2 or not re.fullmatch(r"\d{4}-\d{2}", sys.argv[1]):
@@ -108,6 +120,8 @@ def main():
                 line = image_credit_line([l for l in credits.read_text(encoding="utf-8").splitlines() if l])
                 if line:
                     d["description"] += "\n" + line
+            paste_sheet(folder / "DESCRIPTION.txt", d, f"{when:%a %d %b %Y, %H:%M} ({cfg['timezone']})",
+                        cfg["platforms"], [f"YouTube settings: {cfg.get('youtube_settings', '-')}"])
             entries.append((when, week, ep, name, d))
 
     entries.sort(key=lambda e: e[0])

@@ -116,7 +116,7 @@ passing only the week label. Agents return short summaries; relay what matters t
 
 - Independent weeks can run in parallel (writer of week N+1 while images of week N are checked).
   Never two agents on the same week at the same time; renders one at a time (single GPU).
-- The user uploads and schedules by hand (`output/shorts/upload/YYYY-MM/UPLOAD.md`): no API, no browser
+- The user uploads and schedules by hand (`output/shorts/upload/YYYY-MM/`: a `DESCRIPTION.txt` beside each video, `UPLOAD.md` for the month): no API, no browser
   automation (platform terms). Never publish anything. Once the user confirms publication,
   run `.venv/Scripts/python.exe archive.py publish YYYY-Www [NN ...]`.
 - Without agents (or for a quick fix), follow the same skills directly.

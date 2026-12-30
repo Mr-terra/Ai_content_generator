@@ -731,6 +731,20 @@ SHORT_LUFS = -14.0  # extracts are louder than the long mix: platforms never tur
 FG_CROP = 0.92  # the Manim layouts keep a safe margin: trim it so the picture is bigger on a phone
 
 
+def extract_sheets(script, out_dir):
+    """One text file per extract, same name as its video: what to paste on each platform."""
+    from upload_pack import file_title, paste_sheet
+    pub = json.loads((ROOT / "channel" / "publishing.json").read_text(encoding="utf-8"))
+    for old in out_dir.glob("*.txt"):
+        old.unlink()
+    for n, it in enumerate(script.get("shorts") or [], 1):
+        d = {"title": it["title"], "hashtags": it.get("hashtags", ["#Shorts"]),
+             "description": (it.get("description", "") + f"\n\nFull story: {script['title']}").strip()}
+        paste_sheet(out_dir / f"{n:02d}-{file_title(it['title'])[0]}.txt", d, it.get("publish", "-"), pub["platforms"],
+                    [f"YouTube settings: {pub.get('youtube_settings', '-')}",
+                     f"YouTube, Related video: {script['title']}"])
+
+
 def step_shorts(script, work, slug, cfg):
     """9:16 extracts of the best moments (script "shorts"): the 16:9 picture full width on a blurred copy
     of itself, the hook big on the first 2 s then as a header, word-synced captions, the final mix
@@ -805,6 +819,7 @@ def step_shorts(script, work, slug, cfg):
                "```", "Hashtags: " + " ".join(it.get("hashtags", ["#Shorts"])), "",
                "- [ ] Uploaded as a Short · [ ] Related video = the long video · [ ] TikTok · [ ] Reels", ""]
     (out_dir / "SHORTS.md").write_text("\n".join(md), encoding="utf-8")
+    extract_sheets(script, out_dir)
     print(f"  [OK] {len(items)} short(s) in {out_dir}")
 
 
