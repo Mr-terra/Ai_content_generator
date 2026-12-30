@@ -18,6 +18,8 @@
 | Loudness | long video -16 LUFS, extracts -14 LUFS |
 | Extracts | 3 (34-48 s), delivered in `upload/shorts/` |
 
+Approved again on the second video, Apollo 1202 (`longform/apollo-1202-alarm/`, 8:53, 2026-12-30), with the same settings.
+
 Still open for improvement on the next one: more real people, diagrams placed inside the machine,
 no empty screen at the start of a scene (`script-structure.md` "Long video").
 
