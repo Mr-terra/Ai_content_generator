@@ -29,3 +29,8 @@ the pronunciation is right.
 ## Shorts (from 2027-W02)
 
 - Music on every Short, one track each, same file for all platforms; `music_db` -14, approved on 2027-W02/04 with "Nebula" (2026-12-30).
+- Voice pauses (`config.json`, approved 2026-12-30 on 2027-W03/05 Hubble): `sentence_pause` 0.3 (about 0.4 s heard at each full stop,
+  also when the picture changes), `comma_pause` 0.2, `word_pause` 0.08. A full stop always lasts longer than a comma.
+- Humour (same Short): bold, 3-5 jokes built into the sentences, each with a big visual gag (chat bubbles, error pop-ups,
+  WANTED poster from a real NASA photo, timeline).
+- Loop: last sentence into the first, one clip cut so that its end is where the Short starts.

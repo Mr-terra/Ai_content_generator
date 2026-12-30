@@ -57,6 +57,7 @@ Kokoro voices exist for English, Spanish, French, Hindi, Italian, Japanese, Port
 | `pause_marker` | silence (s) inserted by a `[pause]` marker in a narration, e.g. before the call to action |
 | `image_sources` | image sources tried in order (`pexels`, `pixabay`, `nasa`); keys in `.env` (copy `.env.example`) |
 | `sentence_pause` | micro pause (s) added automatically between sentences (`. ! ? …` followed by a new sentence); 0 = off. No pause between two very short sentences (under `sentence_pause_min_words`, default 3) so beats like "Then again. And again!" keep their rhythm |
+| `comma_pause`, `word_pause` | longest silence (s) kept inside a sentence, after `, ; :` and where there is no punctuation (Chatterbox adds its own); missing = left as spoken |
 | `width`, `height`, `fps` | video format |
 | `zoom` | amplitude of the slow zoom on images |
 | `font`, `font_size` | subtitle font (.ttf path) and size |
