@@ -10,7 +10,7 @@ Creates output/shorts/upload/YYYY-MM/:
 - one folder per week (e.g. "2027-W02/") with all its videos, to select and upload together. Each is named
   after its title, so the platforms pre-fill the title from the file name. Characters Windows forbids in
   file names (? : " etc.) are replaced by look-alikes: the sheets flag those titles to paste by hand;
-- in the same folder, DESCRIPTIONS.txt: the texts to paste for every video of the week, in publishing order;
+- in the same folder, one text file per day ("1 - Mon 11 Jan 21h00 - Title.txt"): the texts to paste for that video;
 - UPLOAD.md: for each video, its slot (channel/publishing.json), title, description and hashtags
   per platform, ready to copy, with a checkbox per platform.
 Once a video is online everywhere, mark it published: archive.py publish YYYY-Www NN
@@ -80,22 +80,20 @@ def sheet_lines(d, platforms):
 
 
 def paste_sheet(path, d, when, platforms, notes=()):
-    """Plain text file for one video (extracts of the long videos)."""
+    """Plain text file for one video (Shorts, extracts of the long videos)."""
     path.write_text("\n".join([f"PUBLISH: {when}", *notes, "", *sheet_lines(d, platforms)]), encoding="utf-8")
 
 
-def week_sheet(path, week, entries, cfg):
-    """DESCRIPTIONS.txt of a week: the schedule first, then the texts of each video in publishing order."""
-    bar = "=" * 70
-    lines = [f"{week} - {len(entries)} video(s), times in {cfg['timezone']}",
-             f"YouTube settings: {cfg.get('youtube_settings', '-')}", ""]
-    lines += [f"{n}. {when:%a %d %b, %H:%M}  {d['title']}" for n, (when, _, _, _, d) in enumerate(entries, 1)]
+def day_sheets(folder, entries, cfg):
+    """One text file per video of a week, numbered in publishing order: "1 - Mon 11 Jan 21h00 - Title.txt"."""
+    for old in folder.glob("*.txt"):
+        old.unlink()
     for n, (when, _, _, _, d) in enumerate(entries, 1):
-        lines += ["", bar, f"{n}. {when:%a %d %b %Y, %H:%M} - {d['title']}", bar, ""]
+        notes = [f"YouTube settings: {cfg.get('youtube_settings', '-')}"]
         if d["_title_changed"]:
-            lines += ["(!) The file name uses look-alike characters: paste the title below by hand.", ""]
-        lines += sheet_lines(d, cfg["platforms"])
-    path.write_text("\n".join(lines), encoding="utf-8")
+            notes.append("(!) The file name uses look-alike characters: paste the title below by hand.")
+        paste_sheet(folder / f"{n} - {when:%a %d %b %Hh%M} - {file_title(d['title'])[0]}.txt", d,
+                    f"{when:%a %d %b %Y, %H:%M} ({cfg['timezone']})", cfg["platforms"], notes)
 
 
 def main():
@@ -145,7 +143,7 @@ def main():
 
     entries.sort(key=lambda e: e[0])
     for week in {e[1] for e in entries}:
-        week_sheet(out / week / "DESCRIPTIONS.txt", week, [e for e in entries if e[1] == week], cfg)
+        day_sheets(out / week, [e for e in entries if e[1] == week], cfg)
     lines = [f"# Upload pack — {month}", "",
              f"Timezone: {cfg['timezone']}. Schedule each video at its slot with the platform's own scheduler",
              "(YouTube Studio, TikTok Studio, Meta Business Suite for Facebook + Instagram).",
