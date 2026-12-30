@@ -44,6 +44,9 @@ Input: a week label `YYYY-Www`. Work on that week only.
    - optional: `"voice": {"exaggeration": 0.9, "cfg_weight": 0.3}` on the single most tense scene.
    Write the files with a small Python script (json.dumps, ensure_ascii=False), then count words:
    `from src.voice import strip_markers` (run with PYTHONPATH=.). Fix until every script is in range.
+   - `music` (every Short from 2027-W02, user choice): one track of `assets/music/` per Short, picked for its mood, in the style of the
+     approved one ("The Grey Room _ Density & Time - Nebula": low, discreet, building up); sober and sparse when people died;
+     no solemn organs, nothing distorted under the voice; not the same track twice in a week.
 4. `.venv/Scripts/python.exe archive.py sync`. If a topic changed: `archive.py check` it and fix its row.
 5. In the plan, for each script replace `_to fill when writing_` with: file + word count + "✅ written",
    **Central question** (as written in the hook), **Facts to check** (3, with URL), **Dropped**,

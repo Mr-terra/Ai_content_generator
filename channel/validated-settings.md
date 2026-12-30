@@ -23,3 +23,7 @@ no empty screen at the start of a scene (`script-structure.md` "Long video").
 
 What the user checks by ear: years and numbers, technical names. A clean transcript does not prove
 the pronunciation is right.
+
+## Shorts (from 2027-W02)
+
+- Music on every Short, one track each, same file for all platforms; `music_db` -14, approved on 2027-W02/04 with "Nebula" (2026-12-30).
