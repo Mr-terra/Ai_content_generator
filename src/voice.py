@@ -125,6 +125,40 @@ def _trim(audio, words, keep=0.06, threshold=0.01):
     return audio[a:b], words
 
 
+def _tighten(audio, words, cfg):
+    """Shorten the silences the engine leaves inside a sentence, so that a comma never lasts longer than a full
+    stop. Longest silence kept, in seconds: config "comma_pause" (after , ; :) and "word_pause" (no punctuation).
+    Both missing = off."""
+    comma, plain = cfg.get("comma_pause"), cfg.get("word_pause")
+    if comma is None and plain is None or len(words) < 2:
+        return audio, words
+    h = SR // 100  # 10 ms steps
+    e = np.sqrt((audio[:len(audio) // h * h].reshape(-1, h) ** 2).mean(axis=1))
+    quiet = np.concatenate([[False], e < np.percentile(e, 95) * 0.04, [False]])
+    edges = np.flatnonzero(np.diff(quiet.astype(int)))
+    cuts = []  # (first sample, last sample) removed
+    for a, b in zip(edges[::2] * h, edges[1::2] * h):
+        if a == 0 or b >= len(e) * h:
+            continue
+        mid = (a + b) / 2 / SR
+        i = min(range(len(words) - 1), key=lambda k: abs((words[k][2] + words[k + 1][1]) / 2 - mid))
+        end = words[i][0].rstrip("\"'”’)")[-1:]
+        keep = None if end in ".!?…" else comma if end in ",;:" else plain
+        if keep is not None and b - a > keep * SR:
+            half = int(keep * SR / 2)
+            cuts.append((a + half, b - half))
+    fade = np.linspace(0, 1, SR // 200, dtype=np.float32)
+    for a, b in reversed(cuts):
+        left, right = audio[:a].copy(), audio[b:].copy()
+        left[-len(fade):] *= 1 - fade
+        right[:len(fade)] *= fade
+        audio = np.concatenate([left, right])
+
+    def moved(t):
+        return t - sum(min(max(t - a / SR, 0), (b - a) / SR) for a, b in cuts)
+    return audio, [(w, moved(s), moved(e)) for w, s, e in words]
+
+
 def synth(text, cfg, out_path):
     """Generate the voice for one scene and write a .wav.
 
@@ -146,10 +180,13 @@ def synth(text, cfg, out_path):
         if piece.strip():
             audio, sr, w = fn(piece.strip(), cfg)
             audio, w = _trim(_resample(audio.astype(np.float32), sr), w)
+            audio, w = _tighten(audio, w, cfg)
             words += [(t, s + offset, e + offset) for t, s, e in w]
             chunks.append(audio)
             offset += len(audio) / SR
         gap = pauses[i] if i < len(pauses) else cfg.get("scene_pause", PAUSE)
+        if i == len(pauses) and re.search(r"(?<!\.)[.!?][\"'”’)]*$", text.strip()):
+            gap = max(gap, cfg.get("sentence_pause", 0))  # a full stop is a full stop, even when the picture changes
         chunks.append(np.zeros(int(gap * SR), dtype=np.float32))
         offset += gap
     audio = np.concatenate(chunks)
