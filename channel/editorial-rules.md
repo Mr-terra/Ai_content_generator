@@ -59,14 +59,19 @@
 - No cut-off text inside an image.
 
 ## Lightness and humour
-- A few light touches keep viewers relaxed between tense passages: 3-5 per long video, at most 1
-  per Short (optional). The audience is American: dry understatement, deadpan asides, everyday
+- A few light touches keep viewers relaxed between tense passages: 3-5 per long video, 1-2 per
+  Short (from 2027-W03, user's request). The audience is American: dry understatement, deadpan asides, everyday
   tech or school references ("turn it off and on again", "no copying homework", "room for a few
   thousand cat pictures"), sports metaphors. One short sentence, then back to the story.
 - The joke must stay true (no invented detail) and land on a fact, not on a person.
 - Back each spoken joke with a small visual gag in the same flat style, on the same word
   (long videos: a cat icon popping up, a sad face on the voted-out box, a power button that
-  blinks off and on, an eye that blinks). Small, quick (under 1.5 s), never covering the diagram.
+  blinks off and on, an eye that blinks; Shorts from 2027-W03: same idea with `anim` or a picture). Small, quick (under 1.5 s), never covering the diagram.
+- **Memes** (from 2027-W03): use the format, not the picture. Redraw it in the channel's style with our own characters or
+  machines (two-choice panel, "this is fine" mood, expectation vs reality, a caption on a real NASA photo). Never paste
+  a known meme image, film still, GIF or celebrity face: someone owns it, and the videos are monetized (`media.md`).
+  Prefer formats that last to the trend of the week, and keep the story clear for someone who does not know the meme.
+- Zero joke or meme in a Short about deaths or injuries.
 - Never near accidents, deaths or victims; no politics, no nations or groups as punchlines,
   no sarcasm about the people in the story.
 
