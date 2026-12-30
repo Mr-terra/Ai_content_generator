@@ -44,8 +44,9 @@
   or footage inside a recording needs the copyright owner's permission.
 - Allowed: sounds recorded by NASA spacecraft and rovers, signals and sonifications made by NASA, launch and
   mission control sound recorded by NASA.
-- **Not settled by the page**: whether an ad-supported video counts as "commercial purposes". So a recognizable or
-  named voice (astronaut, flight director) needs the user's decision, case by case; prefer sounds without a voice.
+- **Not settled by the page**: whether an ad-supported video counts as "commercial purposes". The user
+  decided on 2026-12-30 to use NASA archive voices all the same, always with an exact subtitle (`caption`, word for
+  word what is heard, checked against a transcription). Never a cut that makes a person seem to endorse the channel.
 - Refused: anything with music in it, news or commercial broadcast commentary, podcasts and interviews, results whose
   description, credits or metadata name another owner or copyright (`[rights?]` lines of `explore_images.py`: a line
   is a reason to read the full page, no line proves nothing), partners' recordings (ESA, CNES, SpaceX...) without
