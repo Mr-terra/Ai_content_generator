@@ -7,10 +7,10 @@ Instagram). This avoids developer accounts, API audits and any automated access 
 Usage: .venv/Scripts/python.exe upload_pack.py YYYY-MM
 
 Creates output/shorts/upload/YYYY-MM/:
-- one folder per publishing slot (e.g. "2026-12-01_Tue-18h00/") holding the video named after its
-  title, so the platforms pre-fill the title from the file name. Characters Windows forbids in file
-  names (? : " etc.) are replaced by look-alikes: UPLOAD.md flags those titles to paste by hand;
-- in the same folder, DESCRIPTION.txt: the texts to paste for that video, platform by platform;
+- one folder per week (e.g. "2027-W02/") with all its videos, to select and upload together. Each is named
+  after its title, so the platforms pre-fill the title from the file name. Characters Windows forbids in
+  file names (? : " etc.) are replaced by look-alikes: the sheets flag those titles to paste by hand;
+- in the same folder, DESCRIPTIONS.txt: the texts to paste for every video of the week, in publishing order;
 - UPLOAD.md: for each video, its slot (channel/publishing.json), title, description and hashtags
   per platform, ready to copy, with a checkbox per platform.
 Once a video is online everywhere, mark it published: archive.py publish YYYY-Www NN
@@ -68,14 +68,33 @@ def captions(d):
     }
 
 
-def paste_sheet(path, d, when, platforms, notes=()):
-    """Plain text file beside a video: everything to paste, platform by platform."""
-    lines = [f"PUBLISH: {when}", *notes, ""]
+def sheet_lines(d, platforms):
+    """Everything to paste for one video, platform by platform."""
+    lines = []
     for platform, fields in captions(d).items():
         if platform in platforms:
-            lines += ["=" * 60, platform.upper(), "=" * 60, ""]
+            lines += [f"[ {platform.upper()} ]", ""]
             for field, text in fields.items():
                 lines += [f"--- {field} ---", text, ""]
+    return lines
+
+
+def paste_sheet(path, d, when, platforms, notes=()):
+    """Plain text file for one video (extracts of the long videos)."""
+    path.write_text("\n".join([f"PUBLISH: {when}", *notes, "", *sheet_lines(d, platforms)]), encoding="utf-8")
+
+
+def week_sheet(path, week, entries, cfg):
+    """DESCRIPTIONS.txt of a week: the schedule first, then the texts of each video in publishing order."""
+    bar = "=" * 70
+    lines = [f"{week} - {len(entries)} video(s), times in {cfg['timezone']}",
+             f"YouTube settings: {cfg.get('youtube_settings', '-')}", ""]
+    lines += [f"{n}. {when:%a %d %b, %H:%M}  {d['title']}" for n, (when, _, _, _, d) in enumerate(entries, 1)]
+    for n, (when, _, _, _, d) in enumerate(entries, 1):
+        lines += ["", bar, f"{n}. {when:%a %d %b %Y, %H:%M} - {d['title']}", bar, ""]
+        if d["_title_changed"]:
+            lines += ["(!) The file name uses look-alike characters: paste the title below by hand.", ""]
+        lines += sheet_lines(d, cfg["platforms"])
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -92,7 +111,12 @@ def main():
 
     entries, missing = [], []
     for week, _, _ in plan_month.iso_weeks(year, mon):
-        for script in sorted((ROOT / "weeks" / week).glob("*.json")):
+        scripts = sorted((ROOT / "weeks" / week).glob("*.json"))
+        titles = {file_title(json.loads(p.read_text(encoding="utf-8-sig"))["title"])[0] for p in scripts}
+        for old in (out / week).glob("*.mp4"):        # title changed since the last pack
+            if old.stem not in titles:
+                old.unlink()
+        for script in scripts:
             ep, slug = script.stem[:2], script.stem
             video = ROOT / "output" / "shorts" / "renders" / week / slug / f"{slug}.mp4"
             when = slot_time(week, "sunday" if "-sunday-" in slug else ep, cfg)
@@ -103,11 +127,8 @@ def main():
                 missing.append(f"{week}/{slug} (no slot for episode {ep} in channel/publishing.json)")
                 continue
             d = json.loads(script.read_text(encoding="utf-8-sig"))
-            folder = out / f"{when:%Y-%m-%d}_{when:%a}-{when:%H}h{when:%M}"
+            folder = out / week
             fname, changed = file_title(d["title"])
-            for old in folder.glob("*.mp4"):          # title changed since the last pack
-                if old.name != fname + ".mp4":
-                    old.unlink()
             folder.mkdir(exist_ok=True)
             target = folder / (fname + ".mp4")
             if not target.exists() or target.stat().st_size != video.stat().st_size:
@@ -120,11 +141,11 @@ def main():
                 line = image_credit_line([l for l in credits.read_text(encoding="utf-8").splitlines() if l])
                 if line:
                     d["description"] += "\n" + line
-            paste_sheet(folder / "DESCRIPTION.txt", d, f"{when:%a %d %b %Y, %H:%M} ({cfg['timezone']})",
-                        cfg["platforms"], [f"YouTube settings: {cfg.get('youtube_settings', '-')}"])
             entries.append((when, week, ep, name, d))
 
     entries.sort(key=lambda e: e[0])
+    for week in {e[1] for e in entries}:
+        week_sheet(out / week / "DESCRIPTIONS.txt", week, [e for e in entries if e[1] == week], cfg)
     lines = [f"# Upload pack — {month}", "",
              f"Timezone: {cfg['timezone']}. Schedule each video at its slot with the platform's own scheduler",
              "(YouTube Studio, TikTok Studio, Meta Business Suite for Facebook + Instagram).",
