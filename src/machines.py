@@ -207,3 +207,53 @@ def stars(n=70, w=16.0, h=9.0, seed=4):
     rnd = random.Random(seed)
     return VGroup(*[Dot((rnd.uniform(-w / 2, w / 2), rnd.uniform(-h / 2, h / 2), 0), radius=rnd.uniform(.008, .03),
                         color=WHITE_, fill_opacity=rnd.uniform(.2, .8)) for _ in range(n)])
+
+
+class LunarModule(VGroup):
+    """Apollo Lunar Module seen from its left side: front (window, hatch, rendezvous radar) towards +X.
+    Parts: .ascent, .descent, .window, .radar (rendezvous radar dish, on top at the front), .landing_radar
+    (under the descent stage), .bell, .flame (off: play(lm.thrust())). flip() to face -X."""
+    GOLD_FOIL, FOIL_DARK, HULL, HULL_DARK = "#D9A62E", "#9C741C", "#C3CAD4", "#7D8796"
+
+    def __init__(self, height=3.0):
+        super().__init__()
+        legs = VGroup()
+        for s in (1, -1):
+            legs.add(Line((s * 1.9, 2.6, 0), (s * 3.9, .35, 0), stroke_width=7, color=self.HULL_DARK),
+                     Line((s * 1.9, 1.2, 0), (s * 3.2, 1.15, 0), stroke_width=5, color=self.HULL_DARK),
+                     _poly([(s * 3.4, .1), (s * 4.45, .1), (s * 4.2, .38), (s * 3.65, .38)], self.GOLD_FOIL,
+                           self.FOIL_DARK))
+        self.bell = _poly([(-.45, 1.05), (.45, 1.05), (.85, .25), (-.85, .25)], "#4A5362", "#2B323E")
+        self.landing_radar = _poly([(-1.75, .8), (-1.15, .8), (-1.25, 1.05), (-1.65, 1.05)], self.HULL, self.HULL_DARK)
+        box = _poly([(-2.2, 1.0), (2.2, 1.0), (2.4, 1.3), (2.4, 2.9), (-2.4, 2.9), (-2.4, 1.3)], self.GOLD_FOIL,
+                    self.FOIL_DARK, 3)
+        folds = VGroup(*[Line((x, 1.05, 0), (x + .35, 2.85, 0), stroke_width=2, color=self.FOIL_DARK)
+                         for x in (-1.8, -.6, .7, 1.6)])
+        self.descent = VGroup(box, folds)
+        hull = _poly([(-2.0, 2.9), (1.3, 2.9), (2.25, 3.5), (2.25, 4.7), (1.45, 5.55), (-1.1, 5.55), (-2.0, 4.8)],
+                     self.HULL, self.HULL_DARK, 3)
+        tank = Circle(radius=.72, fill_color="#9AA3B0", fill_opacity=1, stroke_color=self.HULL_DARK,
+                      stroke_width=3).move_to((-1.55, 3.85, 0))
+        self.window = _poly([(1.2, 4.95), (2.05, 4.45), (1.2, 4.1)], DARK_TILE, self.HULL_DARK, 3)
+        hatch = _poly([(1.45, 3.05), (2.05, 3.45), (2.05, 3.95), (1.45, 3.65)], "#8C97A6", self.HULL_DARK)
+        seams = VGroup(Line((-.55, 2.95, 0), (-.55, 5.5, 0), stroke_width=2, color=self.HULL_DARK),
+                       Line((.65, 2.95, 0), (.65, 5.5, 0), stroke_width=2, color=self.HULL_DARK))
+        rcs = VGroup(_poly([(-2.15, 4.35), (-2.55, 4.55), (-2.55, 4.1)], "#4A5362"),
+                     _poly([(-2.3, 4.6), (-2.1, 4.95), (-2.5, 4.95)], "#4A5362"))
+        self.ascent = VGroup(hull, seams, tank, hatch, self.window, rcs)
+        dish = Ellipse(width=.55, height=1.15, fill_color="#E9EDF2", fill_opacity=1, stroke_color=self.HULL_DARK,
+                       stroke_width=4).move_to((1.65, 6.35, 0))
+        self.radar = VGroup(Line((1.0, 5.55, 0), (1.5, 6.3, 0), stroke_width=7, color=self.HULL_DARK), dish,
+                            Line((1.65, 6.35, 0), (2.15, 6.45, 0), stroke_width=4, color=self.HULL_DARK),
+                            Dot((2.15, 6.45, 0), radius=.09, color="#E9EDF2"))
+        aerial = VGroup(Line((-.9, 5.55, 0), (-1.3, 6.6, 0), stroke_width=4, color=self.HULL_DARK),
+                        Dot((-1.3, 6.6, 0), radius=.11, color=self.HULL))
+        self.add(legs, self.bell, self.landing_radar, self.descent, self.ascent, self.radar, aerial)
+        u = height / 6.8
+        self.scale(u, about_point=ORIGIN)
+        self.flame = Flame((0, .28 * u, 0), 1.3 * u, 3.6 * u, ("#5A8FE8", "#A9CCFF", "#FFF3DC"), seed=7)
+        self.flame.unit = (self.bell, self.bell.width)
+        self.add_to_back(self.flame)
+
+    def thrust(self, run_time=0.5, level=1.0):
+        return self.flame.level.animate(run_time=run_time).set_value(level)
