@@ -11,7 +11,7 @@ Reference implementation: `longform/shuttle-five-computers/` (if present locally
 
 ## 1. Read
 `channel/channel.md`, `channel/editorial-rules.md`, `channel/script-structure.md` ("Long video" and
-"red thread"), `channel/media.md`, `channel/learnings.md`, `src/manim_kit.py`, `src/machines.py`, `src/blender_kit.py` (helpers), CLAUDE.md
+"red thread"), `channel/media.md`, `channel/validated-settings.md` (start from these settings), `channel/learnings.md`, `src/manim_kit.py`, `src/machines.py`, `src/blender_kit.py` (helpers), CLAUDE.md
 "Long videos". Check `topics/archive.md` (`archive.py check`) so the topic is not a duplicate.
 
 ## 2. Packaging first (before writing)

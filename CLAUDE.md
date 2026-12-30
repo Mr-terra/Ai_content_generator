@@ -16,6 +16,7 @@ Before each workflow, re-read the relevant files in `channel/` and apply them:
 | `channel/script-structure.md` | narrative skeleton of each episode type |
 | `channel/editorial-rules.md` | variety, accuracy, preferred sources, limits |
 | `channel/media.md` | allowed images, music, voices, fonts and their licences |
+| `channel/validated-settings.md` | long-video settings approved by the user (voice, music, sound, 3D): starting point of the next ones |
 | `channel/publishing.json` | publishing slot of each episode, timezone, platforms (upload pack) |
 | `config.json` | voice engine, voice, speed, video rendering, subtitles, duration bounds (technical) |
 
