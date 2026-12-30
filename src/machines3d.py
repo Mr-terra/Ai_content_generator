@@ -3,6 +3,7 @@
 F-8: simplified model made from NASA photos EC73-3478 and ECN-3276 (F-8 Digital Fly-By-Wire) and
 the published dimensions (length 16.5 m, span 10.9 m). No NASA logo: only the tail number and the name
 painted on the aircraft.
+Orbiter: NASA 3D Resources model, repainted (channel/media.md "3D and 2D machines").
 """
 import math
 
@@ -111,4 +112,93 @@ def f8_crusader(number="802", label="DIGITAL FLY-BY-WIRE", stripe=k.NAVY, band="
             k.text3d(number, .62, black, Matrix.Translation((14.35, s * .105, 2.2)) @ face, g)
         if label:
             k.text3d(label, .27, black, Matrix.Translation((4.55, s * .75, .24)) @ face, g, wrap_on=upper)
+    return top
+
+
+def _clean_paint(images):
+    """Textures of NASA's orbiter: colour casts of the photos removed (flags kept), insignia painted out."""
+    import numpy as np
+    keep = {"wingtop": [(68, 418, 102, 482)], "side-prt": [(230, 38, 262, 60)], "side-stb": [(230, 38, 262, 60)]}
+    logo = {"wingtop": [(36, 134, 97, 204, 62)], "side-prt": [(88, 38, 110, 62, -26)], "side-stb": [(86, 38, 108, 62, -26)]}
+    for img in images:
+        name, (w, h) = img.name.split(".")[0], img.size
+        if not w or not h:
+            continue
+        a = np.empty((h, w, 4), dtype=np.float32)
+        img.pixels.foreach_get(a.ravel())
+        a = a[::-1].copy()  # rows from the top, like the picture
+        for x0, y0, x1, y1, dx in logo.get(name, []):
+            a[y0:y1, x0:x1] = a[y0:y1, x0 + dx:x1 + dx]
+        grey = a[..., :3] @ np.array([.3, .59, .11], dtype=np.float32)
+        out = a.copy()
+        out[..., :3] = grey[..., None] * .92 + a[..., :3] * .08
+        for x0, y0, x1, y1 in keep.get(name, []):
+            out[y0:y1, x0:x1] = a[y0:y1, x0:x1]
+        img.pixels.foreach_set(out[::-1].ravel())
+        img.pack()
+
+
+def _sides(me):
+    """Give each flank of NASA's orbiter its own lettering: some faces of the file use the texture of the
+    other side (mirrored letters) or a plain one."""
+    import numpy as np
+    slot = {m.name.split(".")[0]: i for i, m in enumerate(me.materials)}
+    uv = me.uv_layers.active.data
+    for name, sign in (("side prt", 1), ("side stb", -1)):
+        faces = [p for p in me.polygons if p.center.z * sign > 60 and p.center.y > -47
+                 and abs(p.normal.z) > .7 and p.material_index in (slot["side prt"], slot["side stb"],
+                                                                   slot["bay stb doorlatc"])]
+        good = [p for p in faces if p.material_index == slot[name]]
+        pts = np.array([[*me.vertices[v].co.xy, 1] for p in good for v in p.vertices])
+        uvs = np.array([uv[i].uv[:] for p in good for i in p.loop_indices])
+        fit = np.linalg.lstsq(pts, uvs, rcond=None)[0]
+        for p in faces:
+            if p.material_index != slot[name]:
+                p.material_index = slot[name]
+                for v, i in zip(p.vertices, p.loop_indices):
+                    uv[i].uv = np.array([*me.vertices[v].co.xy, 1]) @ fit
+
+
+def orbiter(bay="closed", spacelab=False):
+    """Space Shuttle orbiter alone, 37 m (NASA 3D Resources, "Space Shuttle (D)"): nose towards -X, belly down.
+    bay "closed" (reentry, landing) or "open" (in orbit); spacelab puts the laboratory module in it.
+    Returns the parent object (origin near the middle): move and rotate that one."""
+    path, m = "3D Models/Space Shuttle (D)/Space Shuttle (D)", 37 / 1471
+    top, credit = k.empty("orbiter"), len(k.Scene3D.credits)
+    # model axes (nose +X, top -Y, right +Z, about 1471 units long) -> kit axes, metres
+    frame = k.empty("orbiter frame", top)
+    frame.matrix_local = (Matrix.Translation((.75, 0, -1.5)) @ Matrix.Scale(m, 4)
+                          @ Matrix.Rotation(math.pi, 4, "Z") @ Matrix.Rotation(-math.pi / 2, 4, "X"))
+
+    def load(part=""):
+        old = set(bpy.data.images)
+        g = k.nasa_model(f"{path}{part}.glb")
+        mesh = next(o for o in g.children_recursive if o.type == "MESH")
+        mesh.parent, mesh.matrix_local = frame, Matrix.Identity(4)
+        _clean_paint([i for i in bpy.data.images if i not in old])
+        return mesh
+    _sides(load().data)
+    white, radiator = k.mat("#E4E6E7", .55, name="blankets"), k.mat("#C9D2DA", .18, .55, name="radiators")
+    for part, side in ((" door-prt", 1), (" door-stb", -1)):
+        swing = Matrix.Identity(4)
+        if bay == "open":  # doors turn around their hinges, on the edges of the bay
+            hinge = Matrix.Translation((0, -18, side * 103))
+            swing = hinge @ Matrix.Rotation(math.radians(side * -168), 4, "X") @ hinge.inverted()
+        door = load(part)
+        door.matrix_local = swing @ Matrix.Rotation(-math.pi / 2, 4, "X")
+        for i, mt in enumerate(door.data.materials):  # their textures are missing from the repository
+            door.data.materials[i] = radiator if "inside" in mt.name else white
+    for y, z in ((-62, 0), (52, 55), (52, -55)):
+        load(" eng").matrix_local = Matrix.Translation((-535, y, z))
+    for z in (100, -100):
+        load(" rcs").matrix_local = Matrix.Translation((-520, -82, z))
+    if spacelab:  # pressurized module and its tunnel from the cabin, simplified
+        grey = k.mat("#8E959C", .5)
+        for name, pts, material, y in (("module", [(-200, 1), (-186, 78), (60, 78), (78, 1)], white, 8),
+                                       ("tunnel", [(70, 22), (424, 22)], white, 20)):
+            o = k.tube(name, pts, material, parent=frame)
+            o.location = (0, y, 0)
+        for x in (-160, -110, -60, -10, 40):
+            k.tube("ring", [(x - 3, 78), (x - 3, 80.5), (x + 3, 80.5), (x + 3, 78)], grey, parent=frame).location.y = 8
+    del k.Scene3D.credits[credit + 1:]  # one line for the model, not one per part
     return top

@@ -39,6 +39,8 @@ Input: a week label `YYYY-Www`. Work on that week only.
    - `"sfx": true` (impact under the hook) and `"whoosh": true` on the mini-twist scene only
      (1-2 per Short, never every cut), `"series"` (from the plan) and
      `"pinned_comment"`: one genuine question viewers want to answer (a choice or a guess), no bait;
+   - script level `"voice": {"spoken": true}` (always): the voice gets years and numbers in words, the narration and
+     captions keep digits; `"say"` for a name it would misread;
    - optional: `"voice": {"exaggeration": 0.9, "cfg_weight": 0.3}` on the single most tense scene.
    Write the files with a small Python script (json.dumps, ensure_ascii=False), then count words:
    `from src.voice import strip_markers` (run with PYTHONPATH=.). Fix until every script is in range.

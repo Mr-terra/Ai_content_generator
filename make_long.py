@@ -5,12 +5,16 @@ Usage:
   python make_long.py longform/<slug>                     (all steps)
   python make_long.py longform/<slug> --steps anim,assemble
   python make_long.py longform/<slug> --steps anim --only b07 b08 --force
+  python make_long.py <copy of the folder> --work <dir>   (corrected version built apart, delivered files untouched)
 
 Inputs in longform/<slug>/ (channel content, stays local):
   script.json : title, description, tags, sources, chapters[{title, blocks[{narration, visual}]}],
                 thumbnails (src/thumbnail.py). visual = {"anim": "SceneName"} (class in scenes.py)
                 or a photo {"image": path | "image_query": q, "image_source": ..., "caption": ..., "fit": "contain"}
                 or a 3D shot {"scene3d": "SceneName"} (Blender, class in scenes3d.py, 5-10 s, 2-3 per video)
+                or both {"scene3d": A, "until": "the first digital", "anim": B, "caption": ...}: the 3D shot opens the
+                block, then the diagram takes over on those words (B is timed on the whole block; its first
+                cues are hidden, what they drew is there)
                 or archive footage {"video": path | "video_query": q (NASA), "video_pick": n, "start": s, "caption": ...}
                 Optional block keys: "voice" {"exaggeration", "cfg_weight"} (delivery of that block),
                 "whoosh": true (a whoosh on the cut into this block: the twist, a big turn; rare),
@@ -74,7 +78,11 @@ LONG_VOICE = {"sentence_pause": 0.3, "scene_pause": 0.25}
 
 
 def voice_hash(text, cfg):
+    from src.spoken import for_voice
     keys = {k: cfg.get(k) for k in VOICE_KEYS}
+    said = for_voice(text, cfg)
+    if said:  # only blocks with digits change: voices already made keep their files
+        keys["spoken"] = said
     return hashlib.sha1((text + json.dumps(keys, sort_keys=True)).encode()).hexdigest()[:16]
 
 
@@ -120,6 +128,47 @@ def step_voice(script, work, cfg, only, force):
 
 
 # ---------- animations ----------
+FADE_3D = 0.3  # 3D shot -> diagram, seconds
+
+
+def part(out, name):
+    """File of one half of a "scene3d" + "anim" block, beside its clip."""
+    return out.with_name(f"{out.stem}_{name}.mp4")
+
+
+def until_time(meta, phrase):
+    """Second at which the words of `phrase` are spoken in a block."""
+    want, words = [_norm(w) for w in phrase.split()], json.loads(meta.read_text(encoding="utf-8"))["words"]
+    for i in range(1, len(words) - len(want) + 1):
+        if [_norm(w[0]) for w in words[i:i + len(want)]] == want:
+            return words[i][1]
+    raise SystemExit(f'  [!] "until": {phrase!r} not found in the narration')
+
+
+def _join_3d(out, cut, caption):
+    """<out>_3d.mp4 over the start of <out>_2d.mp4, with the sounds of the half that is visible."""
+    a, b = part(out, "3d"), part(out, "2d")
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(b), "-i", str(a)]
+    vf, src = "", "[1:v]"
+    cap = _caption(caption)
+    if cap is not None:
+        cap.save(out.with_suffix(".cap.png"))
+        cmd += ["-i", str(out.with_suffix(".cap.png"))]
+        vf, src = f"[1:v][2:v]overlay=70:{H - 140}:enable='gte(t,0.4)'[c];", "[c]"
+    vf += (f"{src}format=yuva420p,fade=t=out:st={cut:.3f}:d={FADE_3D}:alpha=1[t];"
+           "[0:v][t]overlay=eof_action=pass,format=yuv420p[o]")
+    subprocess.run(cmd + ["-filter_complex", vf, "-map", "[o]", "-an", "-c:v", "libx264", "-preset", "veryfast",
+                          "-crf", "18", "-r", str(FPS), str(out)], check=True)
+    sounds = []
+    for f, seen in ((a, lambda t: t < cut), (b, lambda t: t >= cut)):
+        side = f.with_suffix(".sfx.json")
+        if side.exists():
+            sounds += [e for e in json.loads(side.read_text(encoding="utf-8")) if seen(e[0])]
+    out.with_suffix(".sfx.json").write_text(json.dumps(sounds), encoding="utf-8")
+    if a.with_suffix(".credit.txt").exists():
+        shutil.copy2(a.with_suffix(".credit.txt"), out.with_suffix(".credit.txt"))
+
+
 def step_anim(script, folder, work, only, force, jobs):
     clips, media = work / "clips", work / "manim_media"
     clips.mkdir(parents=True, exist_ok=True)
@@ -134,6 +183,8 @@ def step_anim(script, folder, work, only, force, jobs):
         if "anim" not in b["visual"] or (only and bid not in only):
             continue
         out, meta = clip_path(work, bid, b), voice_files(work, bid)[0]
+        if "scene3d" in b["visual"]:
+            out = part(out, "2d")
         newer = out.exists() and out.stat().st_mtime > (folder / "scenes.py").stat().st_mtime
         if force or not newer:
             tasks.append((folder / "scenes.py", b["visual"]["anim"], out, {"LF_TIMING": str(meta)}))
@@ -146,23 +197,40 @@ def step_anim(script, folder, work, only, force, jobs):
 
 def _step_3d(script, folder, work, only, force):
     """3D shots, one at a time (single GPU). Same cache rules as the animations."""
-    src, tasks = folder / "scenes3d.py", []
+    src, tasks, joins = folder / "scenes3d.py", [], []
     for bid, _, b in blocks_of(script):
         if "scene3d" not in b["visual"] or (only and bid not in only):
             continue
-        out = clip_path(work, bid, b)
-        if force or not (out.exists() and out.stat().st_mtime > src.stat().st_mtime):
-            tasks.append((bid, b["visual"]["scene3d"], out))
+        v, out, meta = b["visual"], clip_path(work, bid, b), voice_files(work, bid)[0]
+        both = "anim" in v
+        shot = part(out, "3d") if both else out
+        if both:  # the 3D shot only lasts until the diagram takes over
+            cut = until_time(meta, v["until"])
+            meta = shot.with_suffix(".timing.json")
+            words = json.loads(voice_files(work, bid)[0].read_text(encoding="utf-8"))["words"]
+            meta.write_text(json.dumps({"duration": cut + FADE_3D, "words": [w for w in words if w[1] < cut]}),
+                            encoding="utf-8")
+            joins.append((bid, out, cut, v.get("caption")))
+        if force or not (shot.exists() and shot.stat().st_mtime > src.stat().st_mtime):
+            tasks.append((bid, v["scene3d"], shot, meta))
     if tasks and not blender_exe():
         raise SystemExit(f"  [!] {NO_BLENDER}")
-    for i, (bid, scene, out) in enumerate(tasks):
+    for i, (bid, scene, out, meta) in enumerate(tasks):
         print(f"  [3D {i + 1}/{len(tasks)}] {bid} "
-              + blender_clip(src, scene, out, voice_files(work, bid)[0], (W, H), FPS), flush=True)
+              + blender_clip(src, scene, out, meta, (W, H), FPS), flush=True)
+    for bid, out, cut, caption in joins:
+        halves = [part(out, n) for n in ("2d", "3d")]
+        if not all(p.exists() for p in halves):
+            print(f"  [!] {bid}: a half of the block is missing, not joined")
+        elif force or not out.exists() or out.stat().st_mtime < max(p.stat().st_mtime for p in halves):
+            _join_3d(out, cut, caption)
+            print(f"  {bid}: 3D until {cut:.1f} s, then the diagram")
 
 
 def check_3d(script, folder, work):
     """Problems of the 3D shots that can be seen before the long renders."""
     shots = [(bid, b["visual"]["scene3d"]) for bid, _, b in blocks_of(script) if "scene3d" in b["visual"]]
+    views = {bid: b["visual"] for bid, _, b in blocks_of(script)}
     if not shots:
         return
     if not blender_exe():
@@ -170,7 +238,8 @@ def check_3d(script, folder, work):
     if len(shots) > 3:
         print(f"  [!] {len(shots)} 3D shots: 2-3 per video is enough, diagrams explain better")
     for bid, scene in shots:
-        dur = json.loads(voice_files(work, bid)[0].read_text(encoding="utf-8"))["duration"]
+        meta, until = voice_files(work, bid)[0], views[bid].get("until")
+        dur = until_time(meta, until) if until else json.loads(meta.read_text(encoding="utf-8"))["duration"]
         if not has_scene(folder / "scenes3d.py", scene):
             print(f"  [!] {bid}: class {scene} not found in {folder / 'scenes3d.py'}")
         if dur > 12:
@@ -280,7 +349,7 @@ def step_photo(script, work, only, force):
     credits = []
     for bid, _, b in blocks_of(script):
         v = b["visual"]
-        if "anim" in v:
+        if "anim" in v and "scene3d" not in v:
             continue
         if "scene3d" in v:  # rendered by step_anim; models from outside leave a credit
             side = clip_path(work, bid, b).with_suffix(".credit.txt")
@@ -462,7 +531,7 @@ def pacing_report(script, marks, words, total):
     return warn
 
 
-def step_check(script, work, folder):
+def step_check(script, work, folder, cfg):
     """Pacing check on the voice alone (before the long renders): clips last as long as their voice."""
     marks, words, t = {}, [], 0.0
     for ci, _ in enumerate(script["chapters"]):
@@ -475,6 +544,10 @@ def step_check(script, work, folder):
                 marks[bid] = (t, t + meta["duration"])
                 t += meta["duration"]
     pacing_report(script, marks, words, t)
+    from src.spoken import raw_digits
+    raw = [f"{bid} {w}" for bid, _, b in blocks_of(script) for w in raw_digits([b["narration"]], block_cfg(cfg, script, b))]
+    if raw:
+        print(f"  [!] digits read as they are: {', '.join(raw)} (script \"voice\": {{\"spoken\": true}})")
     check_3d(script, folder, work)
 
 
@@ -741,6 +814,7 @@ def main():
     ap.add_argument("--steps", default=",".join(STEPS))
     ap.add_argument("--only", nargs="*", default=[], help="block ids (b01 b02...)")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--work", help="build folder (default: output/longform/<slug>)")
     ap.add_argument("--jobs", type=int, default=3, help="Manim renders in parallel (CPU)")
     args = ap.parse_args()
 
@@ -749,7 +823,7 @@ def main():
     cfg = json.loads((ROOT / "config.json").read_text(encoding="utf-8-sig"))
     short_cfg = dict(cfg)
     cfg.update(LONG_VOICE)  # long videos keep a calmer delivery than the Shorts
-    work = ROOT / "output" / "longform" / folder.name
+    work = Path(args.work).resolve() if args.work else ROOT / "output" / "longform" / folder.name
     work.mkdir(parents=True, exist_ok=True)
     steps = args.steps.split(",")
     words = sum(len(b["narration"].replace("[pause]", " ").split()) for _, _, b in blocks_of(script))
@@ -757,7 +831,7 @@ def main():
     if "voice" in steps:
         step_voice(script, work, cfg, args.only, args.force)
     if "check" in steps:
-        step_check(script, work, folder)
+        step_check(script, work, folder, cfg)
     if "anim" in steps:
         step_anim(script, folder, work, args.only, args.force, args.jobs)
     if "photo" in steps:

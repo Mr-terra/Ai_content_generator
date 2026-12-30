@@ -79,8 +79,10 @@ def add_sentence_pauses(text, cfg):
 # Per-block / per-scene voice settings ("voice": {"exaggeration": 0.7, "cfg_weight": 0.3}) -> config keys.
 # Chatterbox: higher exaggeration = more intense delivery (tension); pair it with a lower cfg_weight
 # (about 0.3) so the pace stays natural.
+# "spoken": true writes the digits out for the voice ("1981" -> "nineteen eighty-one", src/spoken.py), "say":
+# {"GPC": "G P C"} does it for a name; captions keep the written form. Set it on the whole script ("voice").
 VOICE_OVERRIDES = {"exaggeration": "chatterbox_exaggeration", "cfg_weight": "chatterbox_cfg_weight",
-                   "seed": "chatterbox_seed", "speed": "speed"}
+                   "seed": "chatterbox_seed", "speed": "speed", "spoken": "spoken", "say": "say"}
 
 
 def with_overrides(cfg, ov):

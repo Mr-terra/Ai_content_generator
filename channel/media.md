@@ -38,6 +38,8 @@
 - NASA 3D Resources (`nasa_model()`, github.com/nasa/NASA-3D-Resources): presented by NASA as free and without
   copyright, under the NASA media usage guidelines: acknowledge NASA (credit added automatically), no
   endorsement implied, no NASA insignia added; check that the model's page names no other owner.
+- Shuttle orbiter: `orbiter()` (`src/machines3d.py`), from NASA's "Space Shuttle (D)" model; the insignia of its textures
+  is painted out (the flag and "United States" stay).
 - Refused: Sketchfab, TurboSquid, CGTrader, MakerWorld and similar, unless the licence is clearly CC0.
 
 ## Sound effects

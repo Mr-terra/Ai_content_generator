@@ -61,6 +61,10 @@ Before each workflow, re-read the relevant files in `channel/` and apply them:
 - `series`, `pinned_comment`: copied to the upload pack (playlist, comment to post and pin).
 - Scene `voice` (optional): `{"exaggeration": 0.9, "cfg_weight": 0.3}` for a more intense delivery
   (user choice, sample C in `output/voice_test/`; most tense scene only).
+- Script `voice` `{"spoken": true}` (every script from 2027-W02, and long videos): years, ordinals and numbers are
+  written out for the voice ("1981" → "nineteen eighty-one", `src/spoken.py`); captions and cue words keep the
+  digits. Write digits normally in `narration`. `"say": {"GPC": "G P C"}` fixes a name. Check a text:
+  `.venv/Scripts/python.exe -m src.spoken "April 10th, 1981."`. Voices made before the option are not changed.
 - `title`: also the video's file name in the upload pack (platforms pre-fill the title from it),
   so it must not contain characters Windows forbids in file names (use a comma instead of a colon,
   single quotes instead of double quotes, no question mark).
@@ -132,6 +136,10 @@ passing only the week label. Agents return short summaries; relay what matters t
   `src/machines3d.py`, NASA models with `nasa_model()`). Rendered headless in the `anim` step (~1 min per 8 s
   shot). Try one alone: `.venv/Scripts/python.exe -m src.clips <file> <Class> out.png --stills 0 4 7` (or `out.mp4`,
   `--short` for 9:16). Reference: `longform/example/`.
+  The user expects 3D where the narration presents a real machine. 3D then diagram in one block:
+  `{"scene3d": "A", "until": "first words of the diagram part", "anim": "B", "caption": ...}`.
+- Correcting a delivered video: work on a copy of its folder and build apart, `make_long.py <copy> --work <dir>`
+  (copy `voice/` and `clips/` there to reuse them); the delivered `upload/` stays until the user approves.
 - Sound effects: whooshes kept rare and strategic (automatic only on chapter cards where a music cue starts
   = act changes, plus blocks marked `"whoosh": true`), `self.sfx("pop")` in scenes, block `"sfx"` lists.
   Block `"voice"` for intensity, `"loop": true` for open loops, script `pinned_comment`, `series`,

@@ -8,6 +8,7 @@ Install: see requirements-chatterbox.txt.
 """
 from pathlib import Path
 
+from src.spoken import for_voice, spoken_tokens
 from src.timing import word_timestamps
 
 _model = None
@@ -33,7 +34,8 @@ def synth(text, cfg):
     model = _load()
     if cfg.get("chatterbox_seed") is not None:  # same seed = same delivery on every render
         torch.manual_seed(int(cfg["chatterbox_seed"]))
-    wav = model.generate(text, audio_prompt_path=str(ref),
+    said = for_voice(text, cfg)  # digits written out ("voice": {"spoken": true}), captions keep them
+    wav = model.generate(said or text, audio_prompt_path=str(ref),
                          exaggeration=cfg.get("chatterbox_exaggeration", 0.5),
                          cfg_weight=cfg.get("chatterbox_cfg_weight", 0.5))
     audio = wav.squeeze().cpu().numpy()
@@ -41,4 +43,5 @@ def synth(text, cfg):
     if cfg.get("speed", 1.0) != 1.0 and not _warned_speed:
         print("  [i] speed is ignored by Chatterbox")
         _warned_speed = True
-    return audio, model.sr, word_timestamps(audio, model.sr, text, "en")
+    return audio, model.sr, word_timestamps(audio, model.sr, text, "en",
+                                            spoken_tokens(text, cfg.get("say")) if said else None)

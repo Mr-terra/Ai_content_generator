@@ -182,6 +182,53 @@ def text3d(text, size, material, matrix, parent=None, wrap_on=None, font="assets
     return o
 
 
+def wire(points, color=CYAN, radius=0.05, glow=4.0, parent=None):
+    """Glowing line through points [(x, y, z), ...] (cables, signals, trajectories), its own material:
+    self.dim(line, t, color=..., glow=...) changes it during the shot, self.draw(line, t0, t1) traces it."""
+    cu = bpy.data.curves.new("wire", "CURVE")
+    cu.dimensions, cu.bevel_depth, cu.bevel_resolution = "3D", radius, 3
+    sp = cu.splines.new("POLY")
+    sp.points.add(len(points) - 1)
+    for p, q in zip(sp.points, points):
+        p.co = (*q, 1)
+    o = bpy.data.objects.new("wire", cu)
+    bpy.context.scene.collection.objects.link(o)
+    cu.materials.append(mat(color, glow=glow))
+    o.parent = parent
+    return o
+
+
+def earth(radius=900.0, seed=3):
+    """The Earth under a spacecraft: blue sphere with procedural clouds and a bright limb.
+    Place it below the subject (location z about -radius - 60)."""
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=256, ring_count=128, radius=radius)
+    o = bpy.context.object
+    o.name = "earth"
+    o.data.shade_smooth()
+    m = mat("#0B3A78", .55, name="earth")
+    nt, link = m.node_tree, m.node_tree.links.new
+    p = nt.nodes["Principled BSDF"]
+    n = nt.nodes.new
+    co, clouds, ramp, mix = n("ShaderNodeTexCoord"), n("ShaderNodeTexNoise"), n("ShaderNodeValToRGB"), n("ShaderNodeMix")
+    clouds.noise_dimensions, clouds.inputs["W"].default_value = "4D", seed
+    clouds.inputs["Scale"].default_value, clouds.inputs["Detail"].default_value = 16 / radius, 12
+    clouds.inputs["Roughness"].default_value, clouds.inputs["Distortion"].default_value = .62, .9
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = .50, .72
+    mix.data_type = "RGBA"
+    mix.inputs["A"].default_value, mix.inputs["B"].default_value = rgba("#0B3A78"), rgba("#DCE8F4")
+    link(co.outputs["Object"], clouds.inputs["Vector"])
+    link(clouds.outputs["Fac"], ramp.inputs[0])
+    link(ramp.outputs[0], mix.inputs["Factor"])
+    link(mix.outputs["Result"], p.inputs["Base Color"])
+    # atmosphere: blue glow growing towards the edge of the disc
+    lw, pw = n("ShaderNodeLayerWeight"), n("ShaderNodeMath")
+    pw.operation, pw.inputs[1].default_value = "POWER", 5
+    link(lw.outputs["Facing"], pw.inputs[0])
+    link(pw.outputs[0], p.inputs["Emission Strength"])
+    p.inputs["Emission Color"].default_value = rgba("#7CC4FF")
+    return paint(o, m)
+
+
 def empty(name="group", parent=None):
     o = bpy.data.objects.new(name, None)
     bpy.context.scene.collection.objects.link(o)
@@ -264,6 +311,51 @@ class Scene3D:
         for fc in ad.action.fcurves:
             if fc.data_path == prop:
                 fc.keyframe_points[-1].interpolation = ease
+
+    def dim(self, line, t, color=None, glow=None, fade=0.25):
+        """Change the colour and/or the glow of a wire() (or any mat(..., glow=)) object at second t."""
+        ob = line.data.materials[0].node_tree.nodes["Principled BSDF"].inputs
+        for name, v in (("Base Color", color and rgba(color)), ("Emission Color", color and rgba(color)),
+                        ("Emission Strength", glow)):
+            if v is not None:
+                for sec, val in ((t, ob[name].default_value if name == "Emission Strength" else tuple(ob[name].default_value)),
+                                 (t + fade, v)):
+                    ob[name].default_value = val
+                    ob[name].keyframe_insert("default_value", frame=self.frame(sec))
+
+    def on_top(self, path, lift=0.08, step=0.2):
+        """Points of a path [(x, y), ...] laid on the objects already in the scene, seen from above
+        (for a wire() running along a machine). Call it before moving them."""
+        bpy.context.view_layer.update()
+        deps, out = bpy.context.evaluated_depsgraph_get(), []
+        for a, b in zip(path, path[1:]):
+            a, b = Vector((*a, 0)), Vector((*b, 0))
+            n = max(1, round((b - a).length / step))
+            for i in range(n + 1):
+                p = a.lerp(b, i / n)
+                hit, at, *_ = self.scene.ray_cast(deps, (p.x, p.y, 500), (0, 0, -1))
+                if hit:
+                    out.append((at.x, at.y, at.z + lift))
+        return out
+
+    def draw(self, line, t0, t1):
+        """Trace a wire() from its first point to its last between seconds t0 and t1."""
+        self.key(line.data, "bevel_factor_end", t0, 0.0, "LINEAR")
+        self.key(line.data, "bevel_factor_end", t1, 1.0)
+
+    def space(self, stars=700, seed=2):
+        """Black sky with stars instead of the studio backdrop."""
+        import random
+        ramp = next(n for n in self.scene.world.node_tree.nodes if n.type == "VALTORGB").color_ramp
+        ramp.elements[0].color, ramp.elements[1].color = rgba("#070B14"), rgba("#04060B")
+        rnd, verts, faces = random.Random(seed), [], []
+        for _ in range(stars):
+            d = Vector([rnd.gauss(0, 1) for _ in range(3)]).normalized()
+            u = d.orthogonal().normalized()
+            w, r = d.cross(u), rnd.uniform(1.2, 3.2)
+            verts += [d * 3000 + a * r for a in (u, w, -u, -w)]
+            faces.append(tuple(range(len(verts) - 4, len(verts))))
+        return add_mesh("stars", verts, faces, mat("#DDE8FF", glow=2.0), smooth=False)
 
     def sfx(self, name, t=0.0, db=0.0):
         """Sound effect (src/sfx.py) at second t of the shot."""

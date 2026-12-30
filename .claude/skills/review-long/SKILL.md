@@ -22,11 +22,13 @@ Input: `longform/<slug>`. Read `script.json`, `scenes.py`, `channel/script-struc
 6. **Lightness**: 3-5 jokes, American deadpan, each backed by a visual gag in scenes.py on the same word.
 7. **Sound**: music 2-3 tracks, changes on chapter cards only; sfx not on serious moments, not
    denser than one every ~5 s; whooshes rare (act changes, `"whoosh": true` on a twist, ≥ 60 s apart);
-   `voice` {"exaggeration": 0.9, "cfg_weight": 0.3} only on the most tense blocks.
+   `voice` {"exaggeration": 0.9, "cfg_weight": 0.3} only on the most tense blocks;
+   script level `"voice": {"spoken": true}` present, no `digits read as they are` warning in the check step.
 8. **Footage and photos**: real moments only, NASA source; captions, circles and labels match the picture
    and the voice at that moment (date, place, part shown); at least one named person with a real photo.
    **Animation**: diagrams drawn inside their machine, layouts varied; machines animated, true to their shape;
-   2-3 3D shots of 5-10 s at most; the first element of every scene on screen within 0.5 s.
+   machines drawn as they really are assembled (the orbiter rides on its tank, never beside it);
+   2-3 3D shots of 5-10 s, one where the main machine is presented; the first element of every scene on screen within 0.5 s.
 9. **Shorts extracts** (`upload/shorts/`): 2-3, 30-60 s, self-contained first sentence, strong `hook_text`, ends on a
    line that works alone.
 10. **Community**: `pinned_comment` is a genuine question (no bait), `series` set.

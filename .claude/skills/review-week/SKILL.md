@@ -15,6 +15,8 @@ mechanical checks below (word count, title characters, hook, picture rhythm, loo
 - 100-125 words (exclude `[pause]`), 8-10 scenes, title ≤ 60 chars without `? : " / \ * < > |`;
 - first sentence ≤ 8 words, `hook_text` present (2-5 words); hooks not starting the same way within the week;
 - the hook does not open on a date;
+- script level `"voice": {"spoken": true}` present (2027-W02 on); read the spoken form of every year and number:
+  `.venv/Scripts/python.exe -m src.spoken "<narration>"` (a wrong reading: `"say"` or words in the narration);
 - each image, `images` entry or animation shows what its sentence says; the picture changes every 3-4 s;
   animations (0-2 per Short) show something a photo cannot, and are technically right;
 - the last sentence flows into the first one (read them end to start); no call to action;

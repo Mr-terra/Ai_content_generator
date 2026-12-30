@@ -13,6 +13,7 @@ import soundfile as sf
 from src.clips import animated, short_clip
 from src.images import credit_of, fetch_image
 from src.render import HOOK_TIME, render
+from src.spoken import raw_digits
 from src.voice import SR, strip_markers, synth, with_overrides
 
 
@@ -28,9 +29,12 @@ def make(script_path: Path, cfg):
 
     script_sources = sources_of(data, cfg.get("image_sources", ["pexels", "pixabay", "nasa"]))
     scenes, audio, credits = [], [], []
+    vcfg = with_overrides(cfg, data.get("voice"))  # whole script, then each scene's own "voice"
+    if raw := raw_digits([s["narration"] for s in data["scenes"]], vcfg):
+        print(f"  [!] digits read as they are ({', '.join(raw)}): add \"voice\": {{\"spoken\": true}} to the script")
     for i, sc in enumerate(data["scenes"]):
         wav = work / f"scene_{i:02d}.wav"
-        dur, words = synth(sc["narration"], with_overrides(cfg, sc.get("voice")), wav)
+        dur, words = synth(sc["narration"], with_overrides(vcfg, sc.get("voice")), wav)
         audio.append(sf.read(wav, dtype="float32")[0])
 
         clip, imgs = None, []

@@ -94,6 +94,8 @@ Claude never publishes anything itself.
   licence question. Whooshes stay rare: act changes and twists only (`"whoosh": true`).
 - **Archive footage** in long videos (`"video_query"`, NASA library, muted, black bars removed).
 - **Voice intensity** per block or scene (`"voice": {"exaggeration": 0.9, "cfg_weight": 0.3}`) for tense moments.
+- **Numbers in words for the voice** (`"voice": {"spoken": true}`, `src/spoken.py`): "1981" is read "nineteen
+  eighty-one"; captions keep the digits.
 - **2D and 3D animations**: Manim (`src/manim_kit.py`, machines in `src/machines.py`) and Blender (`src/blender_kit.py`,
   `src/machines3d.py`), in long videos and in Shorts, synced on the voice, rendered automatically and cached.
   3D needs Blender: `winget install --id BlenderFoundation.Blender.LTS.4.5 --exact` (without it, everything else works).
@@ -136,7 +138,7 @@ channel/      channel settings (language, identity, domains, schedule, rules, me
 topics/       topic pool (backlog.md), archive of used topics (archive.md)
 plans/        monthly plans
 weeks/        JSON scripts, one ISO week per folder (local); weeks/example/ is committed
-src/          voice (voice.py, tts_chatterbox.py, timing.py), images and NASA footage (images.py), subtitles (subtitles.py), rendering (render.py), sound effects (sfx.py), 2D/3D animated clips (clips.py, manim_kit.py, machines.py, blender_kit.py, machines3d.py)
+src/          voice (voice.py, tts_chatterbox.py, timing.py, spoken.py), images and NASA footage (images.py), subtitles (subtitles.py), rendering (render.py), sound effects (sfx.py), 2D/3D animated clips (clips.py, manim_kit.py, machines.py, blender_kit.py, machines3d.py)
 make_short.py entry point (Shorts)
 make_long.py  long videos: voice, pacing check, Manim animations (src/manim_kit.py), photos and footage, sound effects, chapters, captions .srt, 3 thumbnails (src/thumbnail.py), upload folder, Shorts extracts
 analytics.py  report from YouTube Studio CSV exports (analytics/, local) -> channel/learnings.md
