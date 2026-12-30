@@ -839,8 +839,11 @@ def main():
     if "assemble" in steps:
         step_assemble(script, work, folder.name)
     if "thumbs" in steps:
-        from src.thumbnail import make_thumbnails
-        print("  thumbnails:", ", ".join(p.name for p in make_thumbnails(script["thumbnails"], work / "thumbs")))
+        if script.get("thumbnails"):
+            from src.thumbnail import make_thumbnails
+            print("  thumbnails:", ", ".join(p.name for p in make_thumbnails(script["thumbnails"], work / "thumbs")))
+        else:
+            print('  [!] no "thumbnails" in script.json: step skipped')
     if "pack" in steps:
         step_pack(script, work, folder)
     if "shorts" in steps and (script.get("shorts") or "shorts" in args.steps):
