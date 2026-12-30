@@ -64,6 +64,9 @@
   tech or school references ("turn it off and on again", "no copying homework", "room for a few
   thousand cat pictures"), sports metaphors. One short sentence, then back to the story.
 - The joke must stay true (no invented detail) and land on a fact, not on a person.
+- Timing with the synthetic voice (user feedback, 2026-12-30): a punchline alone after a full stop falls flat ("Same errors.
+  Not a morning computer."). Build the joke into the sentence that carries the fact ("...from a 12-year nap, and it wakes up
+  grumpy: same errors.") and let the picture play it. Never paste a weak comparison on a strong fact: say the fact plainly.
 - Back each spoken joke with a small visual gag in the same flat style, on the same word
   (long videos: a cat icon popping up, a sad face on the voted-out box, a power button that
   blinks off and on, an eye that blinks; Shorts from 2027-W03: same idea with `anim` or a picture). Small, quick (under 1.5 s), never covering the diagram.
