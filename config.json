@@ -28,7 +28,7 @@
   "sub_box_opacity": 0.55,
   "sub_stroke": 4,
   "music": null,
-  "music_volume": 0.12,
+  "music_db": -14,
   "min_duration": 40,
   "max_duration": 50,
   "scene_pause": 0.08

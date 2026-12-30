@@ -48,7 +48,9 @@
 
 ## Music
 - Only the YouTube Audio Library, files placed in `assets/music/`
-  and referenced in `config.json` (`music`).
+  and referenced in each script (`music`) or in `config.json` (`music`, default of every Short).
+- YouTube's help pages confirm these tracks are safe on YouTube, but do not say whether they may be used on
+  other platforms (checked 2026-12-30). Read the licence shown at download before posting them on TikTok, Instagram or Facebook.
 - Essential for Shorts longer than 60 s: music claimed by Content ID gets them blocked.
 
 ## Voices

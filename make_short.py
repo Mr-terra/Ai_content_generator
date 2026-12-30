@@ -1,6 +1,7 @@
 """Usage:
   python make_short.py weeks/example/01-pathfinder.json
   python make_short.py weeks/2026-W49 weeks/2026-W50   (all scripts in each folder)
+  python make_short.py weeks/2027-W02 --remix           (new sound only: music, effects; the picture is kept)
 """
 import argparse
 import json
@@ -12,7 +13,7 @@ import soundfile as sf
 
 from src.clips import animated, short_clip
 from src.images import credit_of, fetch_image
-from src.render import HOOK_TIME, render
+from src.render import HOOK_TIME, remix, render
 from src.spoken import raw_digits
 from src.voice import SR, strip_markers, synth, with_overrides
 
@@ -83,7 +84,8 @@ def make(script_path: Path, cfg):
     narration = work / "narration.wav"
     sf.write(narration, np.concatenate(audio), SR)
     out = work / f"{script_path.stem}.mp4"
-    render(scenes, narration, out, cfg, hook_text=data.get("hook_text"), sfx=data.get("sfx", False))
+    render(scenes, narration, out, cfg, hook_text=data.get("hook_text"), sfx=data.get("sfx", False),
+           music=data.get("music"))
 
     (work / "credits.txt").write_text("\n".join(credits) + "\n", encoding="utf-8")
     line = image_credit_line(credits)
@@ -140,6 +142,8 @@ def main():
     ap.add_argument("targets", nargs="+", help=".json files or week folders")
     ap.add_argument("--voice", help="override the voice from config.json (for testing)")
     ap.add_argument("--config", default="config.json", help="use another config file (for testing)")
+    ap.add_argument("--remix", action="store_true",
+                    help="redo only the sound of Shorts already rendered (after a change of \"music\")")
     args = ap.parse_args()
 
     cfg = json.loads(Path(args.config).read_text(encoding="utf-8-sig"))
@@ -152,7 +156,13 @@ def main():
     for t in map(Path, args.targets):
         scripts += sorted(t.glob("*.json")) if t.is_dir() else [t]
     for s in scripts:
-        make(s, cfg)
+        if args.remix:
+            data = json.loads(s.read_text(encoding="utf-8-sig"))
+            video = Path("output") / s.parent.name / s.stem / f"{s.stem}.mp4"
+            remix(video, data.get("music"), cfg, data.get("sfx", False))
+            print(f"  [OK] {video} (sound only)")
+        else:
+            make(s, cfg)
 
 
 if __name__ == "__main__":

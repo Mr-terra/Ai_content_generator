@@ -3,6 +3,7 @@ import subprocess
 from pathlib import Path
 
 import numpy as np
+import soundfile as sf
 from PIL import Image, ImageEnhance, ImageFont
 
 from src import subtitles
@@ -76,6 +77,60 @@ def _lufs(path):
     return float(r.stderr.rsplit("I:", 1)[1].split("LUFS")[0])
 
 
+def music_cue(music, cfg):
+    """Script "music" ("Artist - Title" or {"track", "start", "db"}) -> dict, None without music.
+    Missing: config "music" (default track of every Short). `false` in the script: no music."""
+    m = cfg.get("music") if music is None else music
+    if not m:
+        return None
+    m = {"track": m} if isinstance(m, str) else dict(m)
+    path = Path(m["track"])
+    m["path"] = path if path.suffix else Path("assets/music") / (m["track"] + ".mp3")
+    if not m["path"].exists():
+        raise FileNotFoundError(f"music track not found: {m['path']}")
+    return m
+
+
+def audio_mix(narration_wav, sfx_wav, music, cfg, work):
+    """FFmpeg inputs (numbered from 1, input 0 is the picture) and filter graph -> [a].
+
+    Voice at SHORT_LUFS; music `music_db` LU under it (config, plus the script's "db"), carved where
+    the voice sits and ducked while it speaks, as in the long videos; sound effects on top."""
+    total = sf.info(str(narration_wav)).duration
+    inputs = ["-i", str(narration_wav)]
+    voice = f"[1:a]volume={SHORT_LUFS - _lufs(narration_wav):.2f}dB,aresample=48000,aformat=channel_layouts=stereo"
+    graph, mix = [voice + (",asplit=2[v][sc]" if music else "[v]")], ["[v]"]
+    if music:
+        bed = Path(work) / "music.wav"  # the part heard, so that its level is measured on that part
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-stream_loop", "-1", "-i", str(music["path"]),
+                        "-t", f"{total:.3f}", "-ar", "48000", "-ac", "2",
+                        "-af", f"atrim=start={music.get('start', 0)},asetpts=PTS-STARTPTS,afade=t=in:d=0.05,afade=t=out:st={max(0.0, total - 0.05):.3f}:d=0.05", str(bed)], check=True)
+        gain = SHORT_LUFS + cfg.get("music_db", -14) + music.get("db", 0) - _lufs(bed)
+        inputs += ["-i", str(bed)]
+        graph += [f"[2:a]volume={gain:.2f}dB,equalizer=f=2500:t=q:w=1.0:g=-5,equalizer=f=1000:t=q:w=1.0:g=-2[mb]",
+                  "[mb][sc]sidechaincompress=threshold=0.02:ratio=4:attack=40:release=700[m]"]
+        mix.append("[m]")
+    if sfx_wav:
+        inputs += ["-i", str(sfx_wav)]
+        graph.append(f"[{len(mix) + 1}:a]anull[s]")
+        mix.append("[s]")
+    graph.append(f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:normalize=0,alimiter=limit=0.89:level=false[a]")
+    return inputs, ";".join(graph)
+
+
+def remix(video, music, cfg, sfx=False, out=None):
+    """New sound (voice + music + effects) on a Short already rendered; the picture is copied as it is."""
+    video = Path(video)
+    work, out = video.parent, Path(out or video)
+    fx = work / "sfx.wav" if sfx else None
+    inputs, graph = audio_mix(work / "narration.wav", fx, music_cue(music, cfg), cfg, work)
+    tmp = out.with_name(out.stem + "_tmp.mp4")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(video), *inputs, "-filter_complex", graph,
+                    "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+                    str(tmp)], check=True)
+    tmp.replace(out)
+
+
 def shorts_sfx(scenes, hook_text):
     """Sound design of a Short: an impact under the hook, and a whoosh only on the scenes marked
     "whoosh": true (the mini-twist; 1-2 per Short at most), never on every cut."""
@@ -128,7 +183,7 @@ def _picture_starts(images, words, duration):
     return out
 
 
-def render(scenes, narration_wav, out_path, cfg, hook_text=None, sfx=False):
+def render(scenes, narration_wav, out_path, cfg, hook_text=None, sfx=False, music=None):
     W, H, fps, zoom = cfg["width"], cfg["height"], cfg["fps"], cfg["zoom"]
     try:
         font = ImageFont.truetype(cfg["font"], cfg["font_size"])
@@ -148,24 +203,15 @@ def render(scenes, narration_wav, out_path, cfg, hook_text=None, sfx=False):
             sc["cuts"] = _picture_starts(sc["images"], words, sc["duration"])
         sc["subs"] = subtitles.build(words, sc["start"], sc["start"] + sc["duration"], font, cfg, W, H)
 
-    cmd = ["ffmpeg", "-y", "-loglevel", "error",
-           "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
-           "-i", str(narration_wav)]
-    gain = SHORT_LUFS - _lufs(narration_wav)
-    mix, chains = [f"[1:a]volume={gain:.2f}dB,aresample=48000,aformat=channel_layouts=stereo[v]"], ["[v]"]
-    if cfg.get("music"):
-        cmd += ["-stream_loop", "-1", "-i", cfg["music"]]
-        mix.append(f"[{len(chains) + 1}:a]volume={cfg['music_volume']},aresample=48000[m]")
-        chains.append("[m]")
+    wav = None
     if sfx:
         from src import sfx as fx
         wav = Path(out_path).with_name("sfx.wav")
         fx.write(shorts_sfx(scenes, hook_text), t0, wav)
-        cmd += ["-i", str(wav)]
-        mix.append(f"[{len(chains) + 1}:a]anull[s]")
-        chains.append("[s]")
-    mix.append(f"{''.join(chains)}amix=inputs={len(chains)}:duration=first:normalize=0,alimiter=limit=0.89:level=false[a]")
-    cmd += ["-filter_complex", ";".join(mix), "-map", "0:v", "-map", "[a]"]
+    inputs, graph = audio_mix(narration_wav, wav, music_cue(music, cfg), cfg, Path(out_path).parent)
+    cmd = ["ffmpeg", "-y", "-loglevel", "error",
+           "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
+           *inputs, "-filter_complex", graph, "-map", "0:v", "-map", "[a]"]
     cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", str(out_path)]
 

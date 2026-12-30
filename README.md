@@ -84,7 +84,7 @@ Kokoro voices exist for English, Spanish, French, Hindi, Italian, Japanese, Port
 | `font`, `font_size` | subtitle font (.ttf path) and size |
 | `sub_max_lines`, `sub_position`, `sub_uppercase` | subtitle lines (max), vertical position (0-1), uppercase |
 | `sub_color`, `sub_highlight`, `sub_box_opacity`, `sub_stroke` | text colour, current-word colour, background box opacity, outline width |
-| `music`, `music_volume` | path to a track in `assets/music/` (or `null`) and its volume |
+| `music`, `music_db` | default track of the Shorts in `assets/music/` (or `null`; a script's own `"music"` wins) and its level in LU under the voice |
 | `min_duration`, `max_duration` | duration bounds reported at render time (seconds) |
 
 ## Using it with Claude Code
