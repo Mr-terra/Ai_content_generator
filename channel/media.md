@@ -24,11 +24,32 @@
   brightness 0.85, vignette 0.40, bottom shade 0.30. The subtitles have their own dark box.
 - `image_pick` (optional): 1, 2... to take the 2nd, 3rd... result of the source used.
 
-## Archive footage (long videos)
-- NASA Image and Video Library only (`video_query` in a long video block, `src/images.py`
-  fetch_video): generally not copyrighted, same guidelines as NASA images. The sound track is never
-  used (some NASA videos carry third-party music). No NASA logo presented as endorsing the channel.
-- Refused: news channels, documentaries, films, YouTube videos of other creators.
+## Archive footage (long videos, and Shorts from 2027-W03)
+- NASA Image and Video Library only (`video_query`, `src/images.py` fetch_video): generally not copyrighted in the
+  United States, same guidelines as NASA images. Always shown muted (some NASA videos carry third-party music).
+  Shorts: 1-2 clips of about 3 s, only when real footage of the subject exists.
+- Look before using it (`explore_images.py "video|query"`, then `"frames|query|pick"`): no title card, no NASA logo filling
+  the frame, no animation passed off as real footage, no other owner named in the description or credits.
+- Refused: news channels, documentaries, films, YouTube videos of other creators, ESA material (as for images).
+
+## Archive sounds (Shorts, from 2027-W03)
+- NASA Image and Video Library only (`archive_sound`: `audio_query`, or the sound track of a NASA `video_query`).
+  At most one per Short, about 2 s, genuine, and presented as what it is (an instrument, a sonification, a radio call).
+- What NASA says (https://www.nasa.gov/nasa-brand-center/images-and-media/, read 2026-12-30): its images, audio and
+  video "generally are not subject to copyright in the United States"; content "used in a factual manner that does
+  not imply endorsement may be used without needing explicit permission"; NASA should be acknowledged as the source;
+  third parties' protected material stays theirs. For commercial purposes: no endorsement conveyed, and if a
+  person is identifiable in "image, audio, video", permission "should be obtained from the person".
+  The page has no rule on music. NASA's STI disclaimers (https://sti.nasa.gov/disclaimers/) say that copyrighted music
+  or footage inside a recording needs the copyright owner's permission.
+- Allowed: sounds recorded by NASA spacecraft and rovers, signals and sonifications made by NASA, launch and
+  mission control sound recorded by NASA.
+- **Not settled by the page**: whether an ad-supported video counts as "commercial purposes". So a recognizable or
+  named voice (astronaut, flight director) needs the user's decision, case by case; prefer sounds without a voice.
+- Refused: anything with music in it, news or commercial broadcast commentary, podcasts and interviews, results whose
+  description, credits or metadata name another owner or copyright (`[rights?]` lines of `explore_images.py`: a line
+  is a reason to read the full page, no line proves nothing), partners' recordings (ESA, CNES, SpaceX...) without
+  their own clear licence, any cut that suggests NASA endorses the channel.
 
 ## 3D and 2D machines
 - Blender (GPL) is only a tool: the pictures it renders belong to us, monetized use included.

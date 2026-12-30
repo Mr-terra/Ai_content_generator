@@ -7,6 +7,7 @@ import soundfile as sf
 from PIL import Image, ImageEnhance, ImageFont
 
 from src import subtitles
+from src.clips import footage_filter, probe
 from src.images import open_rgb
 
 PUNCH_EVERY = 2.0  # seconds: alternate a punch-in zoom so the picture changes at least every 2 s
@@ -33,9 +34,7 @@ def _background(path, W, H, zoom):
     bw, bh = round(W * zoom), round(H * zoom)
     if path and Path(path).exists():
         img = _cover(open_rgb(path), bw, bh)
-        img = ImageEnhance.Color(img).enhance(IMG_COLOR)        # desaturated colors
-        img = ImageEnhance.Brightness(img).enhance(IMG_BRIGHTNESS)  # darker image
-        return img
+        return _grade(img)
     # No image: dark blueish gradient
     grad = np.linspace(28, 6, bh, dtype=np.float32)[:, None, None] * np.array([0.6, 0.7, 1.0])
     return Image.fromarray(np.broadcast_to(grad, (bh, bw, 3)).astype(np.uint8))
@@ -91,11 +90,28 @@ def music_cue(music, cfg):
     return m
 
 
+def archive_piece(src, start, duration, db, tmp):
+    """Archive sound cut, brought to the loudness of the voice (+ db), faded: stereo array at 48 kHz.
+    Shorter than asked if the source ends before; None if there is nothing to hear."""
+    cut, out = Path(tmp) / "cut.wav", Path(tmp) / "piece.wav"
+    run = lambda *a: subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *a], check=True, capture_output=True)
+    run("-ss", f"{start:.3f}", "-t", f"{duration:.3f}", "-i", str(src), "-vn", "-ac", "2", "-ar", "48000",
+        "-c:a", "pcm_f32le", str(cut))
+    length = sf.info(str(cut)).duration
+    level = _lufs(cut) if length >= 0.5 else -70.0
+    if not level > -60:  # silence, "nan" included
+        return None
+    run("-i", str(cut), "-af", f"volume={SHORT_LUFS + db - level:.2f}dB,alimiter=limit=0.8:level=false,"
+        f"afade=t=in:d=0.04,afade=t=out:st={length - 0.12:.3f}:d=0.12", "-c:a", "pcm_f32le", str(out))
+    return sf.read(out, dtype="float32")[0]
+
+
 def audio_mix(narration_wav, sfx_wav, music, cfg, work):
     """FFmpeg inputs (numbered from 1, input 0 is the picture) and filter graph -> [a].
 
     Voice at SHORT_LUFS; music `music_db` LU under it (config, plus the script's "db"), carved where
-    the voice sits and ducked while it speaks, as in the long videos; sound effects on top."""
+    the voice sits and ducked while it speaks, as in the long videos; sound effects on top.
+    <work>/archive.wav (archive sounds in the voice's silences, already levelled) is ducked for like the voice."""
     total = sf.info(str(narration_wav)).duration
     inputs = ["-i", str(narration_wav)]
     voice = f"[1:a]volume={SHORT_LUFS - _lufs(narration_wav):.2f}dB,aresample=48000,aformat=channel_layouts=stereo"
@@ -114,6 +130,11 @@ def audio_mix(narration_wav, sfx_wav, music, cfg, work):
         inputs += ["-i", str(sfx_wav)]
         graph.append(f"[{len(mix) + 1}:a]anull[s]")
         mix.append("[s]")
+    archive = Path(work) / "archive.wav"
+    if archive.exists():
+        inputs += ["-i", str(archive)]
+        graph[0] = (f"{voice}[nv];[{len(mix) + 1}:a]anull[ar];[nv][ar]amix=inputs=2:duration=first:normalize=0"
+                    + (",asplit=2[v][sc]" if music else "[v]"))
     graph.append(f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:normalize=0,alimiter=limit=0.89:level=false[a]")
     return inputs, ";".join(graph)
 
@@ -144,12 +165,12 @@ def shorts_sfx(scenes, hook_text):
 
 
 class _Clip:
-    """Frames of an animated scene, in order (the last one is held if the clip is a frame short)."""
+    """Frames of an animated scene or of archive footage, in order (the last one is held if the clip is short)."""
 
-    def __init__(self, path, W, H, fps):
+    def __init__(self, path, W, H, fps, start=0.0, vf=None):
         self.size, self.n = (W, H), W * H * 3
-        self.p = subprocess.Popen(["ffmpeg", "-v", "quiet", "-i", str(path), "-vf", f"scale={W}:{H},fps={fps}", "-f",
-                                   "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
+        self.p = subprocess.Popen(["ffmpeg", "-v", "quiet", "-ss", f"{start:.3f}", "-i", str(path), "-vf",
+                                   f"{vf or f'scale={W}:{H}'},fps={fps}", "-an", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
         self.last = None
 
     def next(self):
@@ -157,7 +178,7 @@ class _Clip:
         if len(raw) == self.n:
             self.last = Image.frombytes("RGB", self.size, raw)
         elif self.last is None:
-            raise RuntimeError("animated scene: unreadable clip")
+            raise RuntimeError("unreadable clip")
         return self.last.copy()
 
     def close(self):
@@ -183,6 +204,21 @@ def _picture_starts(images, words, duration):
     return out
 
 
+def _grade(img):
+    img = ImageEnhance.Color(img).enhance(IMG_COLOR)        # desaturated colors
+    return ImageEnhance.Brightness(img).enhance(IMG_BRIGHTNESS)  # darker image
+
+
+def _footage(p, sc, n, size):
+    """Prepare the archive clip shown as picture n of a scene (dict from src/clips.py footage)."""
+    length = (sc["cuts"] + [sc["duration"]])[n + 1] - sc["cuts"][n]
+    left = probe(p["path"]) - p["start"]
+    if left < length - 0.05:
+        print(f"  [!] {p['path'].name}: only {left:.1f} s after {p['start']:.1f} s for {length:.1f} s on screen "
+              "(last frame held)")
+    return {**p, "vf": footage_filter(p["path"], p["start"], length, size, p["focus"])}
+
+
 def render(scenes, narration_wav, out_path, cfg, hook_text=None, sfx=False, music=None):
     W, H, fps, zoom = cfg["width"], cfg["height"], cfg["fps"], cfg["zoom"]
     try:
@@ -197,11 +233,16 @@ def render(scenes, narration_wav, out_path, cfg, hook_text=None, sfx=False, musi
     for sc in scenes:
         sc["start"] = t0
         t0 += sc["duration"]
-        words = sc.get("words") or subtitles.proportional_words(sc["text"], sc["duration"])
+        voice = sc["duration"] - sc.get("sound", 0.0)  # an archive sound plays after the narration
+        words = sc.get("words") or subtitles.proportional_words(sc["text"], voice)
         if not sc.get("clip"):
-            sc["bgs"] = [_background(p, W, H, zoom) for p, _ in sc["images"]]
             sc["cuts"] = _picture_starts(sc["images"], words, sc["duration"])
-        sc["subs"] = subtitles.build(words, sc["start"], sc["start"] + sc["duration"], font, cfg, W, H)
+            sc["bgs"] = [_footage(p, sc, n, (W, H)) if isinstance(p, dict) else _background(p, W, H, zoom)
+                         for n, (p, _) in enumerate(sc["images"])]
+        sc["subs"] = subtitles.build(words, sc["start"], sc["start"] + voice, font, cfg, W, H)
+        if sc.get("caption"):
+            sc["subs"] += subtitles.build(subtitles.proportional_words(sc["caption"], sc["sound"]),
+                                          sc["start"] + voice, sc["start"] + sc["duration"], font, cfg, W, H)
 
     wav = None
     if sfx:
@@ -217,7 +258,7 @@ def render(scenes, narration_wav, out_path, cfg, hook_text=None, sfx=False, musi
 
     hook = _hook_image(hook_text, W) if hook_text else None
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    si, clip = 0, None
+    si, clip, shown = 0, None, None  # shown: (scene, picture) of the archive clip being read
     for f in range(round(t0 * fps)):
         t = f / fps
         while si < len(scenes) - 1 and t >= scenes[si + 1]["start"]:
@@ -232,17 +273,26 @@ def render(scenes, narration_wav, out_path, cfg, hook_text=None, sfx=False, musi
         else:
             local, cuts = t - sc["start"], sc["cuts"]
             pic = max(n for n, c in enumerate(cuts) if local >= c - 1e-9)
+            if clip and shown != (si, pic):
+                clip.close()
+                clip = None
+            bg = sc["bgs"][pic]
+        if not sc.get("clip") and isinstance(bg, dict):  # archive footage: its own motion, no zoom
+            clip, shown = clip or _Clip(bg["path"], W, H, fps, bg["start"], bg["vf"]), (si, pic)
+            arr = np.asarray(_grade(clip.next()), dtype=np.float32) * mask
+            frame = Image.fromarray(arr.astype(np.uint8))
+        elif not sc.get("clip"):
             local -= cuts[pic]
             p = local / ((cuts[pic + 1] if pic + 1 < len(cuts) else sc["duration"]) - cuts[pic])
             q = p if (si + pic) % 2 == 0 else 1 - p  # alternate zoom in / zoom out
-            bw, bh = sc["bgs"][pic].size
+            bw, bh = bg.size
             cw, ch = bw - (bw - W) * q, bh - (bh - H) * q
             k = int(local / PUNCH_EVERY)
             if k % 2:  # punch-in, slightly off-centre, alternating sides
                 cw, ch = cw / PUNCH, ch / PUNCH
             dx = (bw - cw) / 2 * (0.5 if (k // 2) % 2 else -0.5) if k % 2 else 0
             left, top = (bw - cw) / 2 + dx, (bh - ch) / 2
-            frame = sc["bgs"][pic].resize((W, H), Image.BILINEAR, box=(left, top, left + cw, top + ch))
+            frame = bg.resize((W, H), Image.BILINEAR, box=(left, top, left + cw, top + ch))
             arr = np.asarray(frame, dtype=np.float32) * mask
             frame = Image.fromarray(arr.astype(np.uint8))
         if hook is not None and t < HOOK_TIME:

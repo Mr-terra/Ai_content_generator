@@ -15,6 +15,10 @@ real protagonist of the story unless it is them (NASA archive photos of the real
    `output/tests/preview/YYYY-Www/<script>.jpg`.
    One tile per picture: `3a`, `3b` = entries of `"images"`; `[2D]`/`[3D]` = one frame of an animation (check that
    the subject is complete and above the middle of the frame; report a problem, do not edit the .py files).
+   `[clip]` = archive footage, a frame from the middle of the part used (estimated timing). Bad tile (title card, logo, wrong
+   shot, subject cut off): `explore_images.py "frames|query|pick"` and Read `output/tests/preview/frames.jpg`, then change `start`,
+   `focus` (0 left - 1 right) or `video_pick`. Fix `[!]` lines about a clip that is too short. `[sound]` lines: report a
+   problem, do not change the sound.
    A scene with one still image and more than ~10 words lasts over 4 s: add a second picture with `"images"`.
 2. For each bad tile, find a replacement:
    `.venv/Scripts/python.exe explore_images.py "nasa|query" "pixabay|query"` and Read

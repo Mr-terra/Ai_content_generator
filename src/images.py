@@ -8,7 +8,8 @@ Order: scene "image_source" > script "image_source" > config.json "image_sources
 Scene "image_type": "photo" (default) or "illustration" (Pixabay only; diagrams, anatomy...).
 Pixabay results tagged as AI-generated are skipped: no fake photos in true stories.
 API keys are read from the environment or from the local .env file (never committed).
-Every downloaded image gets a .txt file next to it with its source, author and page (credits).
+Archive footage and sounds (fetch_video, fetch_audio): NASA library only.
+Every downloaded file gets a .txt file next to it with its source, author and page (credits).
 """
 import json
 import os
@@ -135,36 +136,87 @@ def fetch_image(query, sources, cache_dir: Path, pick=0, kind="photo"):
     return None
 
 
-def fetch_video(query, cache_dir: Path, pick=0):
-    """Archive footage from the NASA Image and Video Library (long videos only). Returns a cached .mp4.
-    The sound track is never used (some NASA videos carry third-party music)."""
+# Files offered by NASA, best choice first (the originals can weigh several GB)
+NASA_FILES = {"video": ("~large.mp4", "~medium.mp4", "~orig.mp4", "~small.mp4", "~mobile.mp4", ".mp4"),
+              "audio": ("~128k.mp3", "~128k.m4a", "~orig.mp3", "~orig.m4a", "~orig.wav", ".mp3", ".m4a", ".wav")}
+
+
+def _nasa_files(item):
+    """URLs of the files of a NASA search result (some ids contain spaces)."""
+    return _get_json(urllib.parse.quote(item["href"].replace("http://", "https://"), safe=":/~%"))
+
+
+def _nasa_search(query, media):
+    params = urllib.parse.urlencode({"q": query, "media_type": media})
+    return _get_json(f"{NASA_API}?{params}")["collection"]["items"]
+
+
+def _fetch_nasa(query, cache_dir, pick, media):
     cache_dir.mkdir(parents=True, exist_ok=True)
-    target = cache_dir / f"nasa-video-{_slug(query)}-{pick}.mp4"
-    if target.exists():
-        return target
-    params = urllib.parse.urlencode({"q": query, "media_type": "video"})
-    items = _get_json(f"{NASA_API}?{params}")["collection"]["items"]
+    stem = f"nasa-{media}-{_slug(query)}-{pick}"
+    for ext in (".mp4", ".mp3", ".m4a", ".wav"):
+        if (cache_dir / (stem + ext)).exists():
+            return cache_dir / (stem + ext)
+    items = _nasa_search(query, media)
     if not items:
-        raise RuntimeError(f"NASA: no video for {query!r}")
+        raise RuntimeError(f"NASA: no {media} for {query!r}")
     item = items[min(pick, len(items) - 1)]
-    files = [f for f in _get_json(item["href"]) if f.lower().endswith(".mp4")]
-    order = ("~large.mp4", "~medium.mp4", "~orig.mp4", "~small.mp4", "~mobile.mp4")
-    chosen = next((f for s in order for f in files if f.endswith(s)), files[0] if files else None)
+    files = _nasa_files(item)
+    chosen = next((f for s in NASA_FILES[media] for f in files if f.lower().endswith(s)), None)
     if not chosen:
-        raise RuntimeError(f"NASA: no .mp4 file for {query!r}")
+        raise RuntimeError(f"NASA: no usable {media} file for {query!r}")
+    target = cache_dir / (stem + Path(chosen).suffix.lower())
     info = item["data"][0]
     _download(urllib.parse.quote(chosen.replace("http://", "https://"), safe=":/~"), target)
     credit = {"Source": "NASA Image and Video Library", "ID": info.get("nasa_id"), "Title": info.get("title"),
               "Author": info.get("center") or "NASA", "Page": f"https://images.nasa.gov/details/{info.get('nasa_id')}",
-              "License": "NASA media usage guidelines (generally not copyrighted); audio not used"}
+              "License": "NASA media usage guidelines (generally not copyrighted)"}
     target.with_suffix(".txt").write_text("".join(f"{k}: {v}\n" for k, v in credit.items()), encoding="utf-8")
     return target
 
 
+def fetch_video(query, cache_dir: Path, pick=0):
+    """Archive footage from the NASA Image and Video Library. Returns a cached .mp4. Always shown muted; its
+    sound is only used by a Short's "archive_sound", after a rights check (channel/media.md)."""
+    return _fetch_nasa(query, cache_dir, pick, "video")
+
+
+def fetch_audio(query, cache_dir: Path, pick=0):
+    """Archive sound from the NASA Image and Video Library. Returns a cached audio file."""
+    return _fetch_nasa(query, cache_dir, pick, "audio")
+
+
+def _hints(text):
+    """Words of a description that point to another owner (to read before using a sound or a clip)."""
+    found = re.finditer(r"copyright|©|courtesy|all rights|licen[sc]ed|\bmusic\b|\bESA\b|credits?:", text, re.I)
+    return [" ".join(text[max(0, m.start() - 40):m.end() + 100].split()) for m in found]
+
+
+def search_media(query, media, n=8):
+    """NASA audio or video results, in "audio_pick" / "video_pick" order: [{id, title, date, duration,
+    description, rights}]. "rights": copyright fields and suspicious words; empty does not prove it is free."""
+    out = []
+    for item in _nasa_search(query, media)[:n]:
+        d, meta = item["data"][0], {}
+        try:
+            url = next(f for f in _nasa_files(item) if f.endswith("metadata.json"))
+            meta = _get_json(urllib.parse.quote(url.replace("http://", "https://"), safe=":/~"))
+        except Exception:
+            pass  # the listing stays useful without it
+        length = next((v for k, v in meta.items() if k.endswith(":Duration") and v), "?")
+        if isinstance(length, dict):
+            length = f"{length.get('Value', 0) * length.get('Scale', 0):.0f} s"
+        rights = [f"{k}: {v}" for k, v in meta.items()
+                  if re.search(r"copyright|rights|creator|artist|composer", k, re.I) and v and not re.search("Flag|Tool", k)]
+        text = d.get("description") or ""
+        out.append({"id": d.get("nasa_id"), "title": d.get("title"), "date": d.get("date_created", "")[:10],
+                    "duration": length, "description": " ".join(text.split()), "rights": rights + _hints(text)})
+    return out
+
+
 def search_videos(query, n=8):
     """[(nasa_id, title, date)] of NASA videos for a query, to choose a `video_pick`."""
-    params = urllib.parse.urlencode({"q": query, "media_type": "video"})
-    items = _get_json(f"{NASA_API}?{params}")["collection"]["items"][:n]
+    items = _nasa_search(query, "video")[:n]
     return [(i["data"][0].get("nasa_id"), i["data"][0].get("title"), i["data"][0].get("date_created", "")[:10])
             for i in items]
 

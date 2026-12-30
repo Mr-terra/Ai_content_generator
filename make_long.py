@@ -43,7 +43,7 @@ from pathlib import Path
 
 import numpy as np
 
-from src.clips import NO_BLENDER, blender_clip, blender_exe, has_scene, manim_clip
+from src.clips import NO_BLENDER, black_bars, blender_clip, blender_exe, has_scene, manim_clip, probe
 
 ROOT = Path(__file__).resolve().parent
 W, H, FPS = 1920, 1080, 30
@@ -59,12 +59,6 @@ def blocks_of(script):
             n += 1
             out.append((f"b{n:02d}", ci, b))
     return out
-
-
-def probe(path):
-    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
-                        str(path)], capture_output=True, text=True)
-    return float(r.stdout.strip())
 
 
 # ---------- voice ----------
@@ -262,23 +256,6 @@ def _caption(caption):
     return cap
 
 
-def _black_bars(src, start, duration):
-    """'crop=w:h:x:y' removing black bars baked into old footage (4:3 film inside a 16:9 file), or ''."""
-    r = subprocess.run(["ffmpeg", "-ss", f"{start:.3f}", "-t", f"{min(duration, 8):.3f}", "-i", str(src),
-                        "-vf", "cropdetect=limit=24:round=2:reset=1", "-an", "-f", "null", "-"],
-                       capture_output=True, text=True)
-    found = [l.rsplit("crop=", 1)[1].split()[0] for l in r.stderr.splitlines() if "crop=" in l]
-    if not found:
-        return ""
-    from collections import Counter
-    best = Counter(found).most_common(1)[0][0]  # per-frame detections: the most frequent one
-    w, h, _, _ = map(int, best.split(":"))
-    sw, sh = map(int, subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-                                      "stream=width,height", "-of", "csv=p=0", str(src)],
-                                     capture_output=True, text=True).stdout.strip().split(",")[:2])
-    return f"crop={best}," if (w < sw * 0.97 or h < sh * 0.97) and w > sw * 0.4 and h > sh * 0.4 else ""
-
-
 def _video_clip(src, start, duration, caption, out):
     """Archive footage cut to the block length: black bars removed, cover 16:9, soft vignette, caption,
     no sound."""
@@ -287,7 +264,7 @@ def _video_clip(src, start, duration, caption, out):
         print(f"  [!] {Path(src).name}: only {avail:.1f} s after {start} s for a {duration:.1f} s block "
               "(last frame held)")
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{start:.3f}", "-i", str(src)]
-    vf = (f"[0:v]{_black_bars(src, start, duration)}scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,fps={FPS},"
+    vf = (f"[0:v]{black_bars(src, start, duration)}scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,fps={FPS},"
           f"tpad=stop_mode=clone:stop_duration={duration:.3f},trim=duration={duration:.3f},"
           "vignette=angle=PI/5,fade=t=in:st=0:d=0.25")
     cap = _caption(caption)

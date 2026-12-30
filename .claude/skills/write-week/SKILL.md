@@ -30,6 +30,12 @@ Input: a week label `YYYY-Www`. Work on that week only.
    - hooks varied across the week (no two hooks starting the same way);
    - each image shows what the sentence says (editorial-rules.md "Images"), and the picture changes every
      3-4 s: for a longer scene use `"images"` (2-3 entries, `"cue"` word if useful) or an animation;
+   - archive clips: 1-2 per Short, about 3 s each (`"video_query"`, `"start"`, in `"images"`), when real footage of the subject
+     exists. Choose them: `.venv/Scripts/python.exe explore_images.py "video|query"` (pick, length, rights), then
+     `"frames|query|pick|from-to"` and Read `output/tests/preview/frames.jpg` (start). Keep an `image_query` as a fallback;
+   - `"archive_sound"`: at most one per Short, about 2 s, only when it is genuine and serves the story (`"audio|query"`
+     lists them; most NASA audio results are podcasts, refused; the best sounds are often in videos). Rules and rights:
+     channel/media.md "Archive sounds". It counts in the 40-50 s: about 5 words less for 2 s;
    - `"anim"` / `"scene3d"` when it shows what a photo cannot (a mechanism, a failure, a motion) or when no good
      real image exists: usually 0-2 scenes per Short, no quota; real photos for real people, places, events.
      Code in `NN-slug_anim.py` (`ShortScene`) or `NN-slug_3d.py` (`Scene3D`) beside the script, subject in the

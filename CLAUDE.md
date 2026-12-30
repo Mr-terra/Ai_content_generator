@@ -83,6 +83,13 @@ Before each workflow, re-read the relevant files in `channel/` and apply them:
   every 3-4 s: `"images": [{"image_query": "..."}, {"image_query": "...", "image_pick": 1, "cue": "word"}]`.
   Same keys as a scene (`image`, `image_query`, `image_pick`, `image_source`, `image_type`); evenly
   spread, or from the moment the `cue` word is spoken.
+- Archive clip (optional, scene or `images` entry, from 2027-W03): `{"video_query": "Hubble servicing mission", "video_pick": 0,
+  "start": 12.5, "focus": 0.5, "cue": "word", "image_query": "fallback"}` or `{"video": "local.mp4", "start": 3}`. NASA library, muted, black
+  bars removed, cropped to 9:16 (`focus`: 0 = left, 1 = right), as long as its slot; `image_query` is used if it fails.
+- `archive_sound` (optional, scene, from 2027-W03): `{"audio_query": "...", "audio_pick": 0, "start": 3.0, "duration": 2.0, "db": 0,
+  "caption": "subtitle"}`; source: `audio_query`, `audio` (local), or the sound of a `video_query` / `video`. Plays after the narration, the scene
+  is lengthened (counts in the duration). `--remix` keeps it as rendered: changing it needs a full render. Rights:
+  `channel/media.md` "Archive sounds". Choose: `explore_images.py "audio|query" "video|query"`, then `"frames|query|pick"`.
 - `anim` / `scene3d` (optional, scene, from 2027-W02): a 2D (Manim) or 3D (Blender) animation instead of an image:
   `"anim": "ClassName"` in `NN-slug_anim.py` (`ShortScene`, `src/manim_kit.py`), `"scene3d": "ClassName"` in
   `NN-slug_3d.py` (`Scene3D`, `src/blender_kit.py`), both beside the script (local). Native 9:16, as long as

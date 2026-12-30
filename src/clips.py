@@ -1,8 +1,9 @@
-"""Animated clips shared by the long videos and the Shorts: 2D (Manim) and 3D (Blender).
+"""Clips shared by the long videos and the Shorts: 2D (Manim) and 3D (Blender) animations, archive footage.
 
   manim_clip(file, "Scene", out, ...)    one TimedScene (src/manim_kit.py)   -> out.mp4
   blender_clip(file, "Scene", out, ...)  one Scene3D (src/blender_kit.py)    -> out.mp4
-Both follow the narration (timing json {"duration", "words"}), write the sound effects of the scene to
+  footage(entry, label)                  archive video of a Short, cut and cropped while rendering (src/render.py)
+The animations follow the narration (timing json {"duration", "words"}), write the sound effects of the scene to
 out.sfx.json and return a one-line report ("Scene: ok" + notes, or "Scene: FAILED" + error).
 
 Try a scene without a video (default 8 s, or --timing voice.json):
@@ -102,6 +103,76 @@ def blender_clip(scene_file, scene, out, timing=None, size=(1920, 1080), fps=30,
             if res["credits"]:
                 credit.write_text("\n".join(res["credits"]), encoding="utf-8")
     return f"{scene}: ok (3D, {time.time() - t0:.0f} s)" + "".join(f"\n    {n}" for n in notes)
+
+
+# ---------- archive footage ----------
+def probe(path):
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                        str(path)], capture_output=True, text=True)
+    return float(r.stdout.strip())
+
+
+def black_bars(src, start, duration):
+    """'crop=w:h:x:y' removing black bars baked into old footage (4:3 film inside a 16:9 file), or ''."""
+    r = subprocess.run(["ffmpeg", "-ss", f"{start:.3f}", "-t", f"{min(duration, 8):.3f}", "-i", str(src),
+                        "-vf", "cropdetect=limit=24:round=2:reset=1", "-an", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    found = [l.rsplit("crop=", 1)[1].split()[0] for l in r.stderr.splitlines() if "crop=" in l]
+    if not found:
+        return ""
+    from collections import Counter
+    best = Counter(found).most_common(1)[0][0]  # per-frame detections: the most frequent one
+    w, h, x, y = map(int, best.split(":"))
+    sw, sh = map(int, subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                                      "stream=width,height", "-of", "csv=p=0", str(src)],
+                                     capture_output=True, text=True).stdout.strip().split(",")[:2])
+    if abs(sw - w - 2 * x) > sw * 0.03 or abs(sh - h - 2 * y) > sh * 0.03:
+        return ""  # dark on one side only: the black of space, not bars
+    return f"crop={best}," if (w < sw * 0.97 or h < sh * 0.97) and w > sw * 0.4 and h > sh * 0.4 else ""
+
+
+def footage_filter(src, start, duration, size, focus=0.5):
+    """FFmpeg filters turning archive footage into a full 9:16 picture: black bars removed, edges trimmed by
+    2.5 % (thin dark borders of old transfers), square pixels, cropped to fill; focus = part kept when the sides are cut (0 left, 0.5 centre, 1 right)."""
+    w, h = size
+    return (f"{black_bars(src, start, duration)}crop=iw*0.95:ih*0.95,"
+            "scale=trunc(iw*sar/2)*2:ih,setsar=1,"
+            f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}:(iw-{w})*{min(max(focus, 0), 1)}:(ih-{h})/2")
+
+
+def footage_frame(src, at, out, vf="null"):
+    """One frame of a video as an image. False if there is none at that time."""
+    Path(out).unlink(missing_ok=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{at:.3f}", "-i", str(src), "-vf", vf,
+                    "-frames:v", "1", str(out)], capture_output=True)
+    return Path(out).exists()
+
+
+def footage(entry, label):
+    """Archive clip of a Short's scene or "images" entry ("video" or "video_query") ->
+    {"path", "start", "focus"}, or None (with a warning) when its fallback image must be used."""
+    if not (entry.get("video") or entry.get("video_query")):
+        return None
+    from src.images import fetch_video
+    start = float(entry.get("start", 0.0))
+    try:
+        path = Path(entry["video"]) if entry.get("video") else fetch_video(
+            entry["video_query"], Path("cache/videos"), entry.get("video_pick", 0))
+        if not path.exists():
+            raise FileNotFoundError(path)
+        with tempfile.TemporaryDirectory() as tmp:
+            frame, end = Path(tmp) / "f.png", probe(path)
+            if not footage_frame(path, start, frame):
+                if entry.get("image") or entry.get("image_query"):
+                    raise RuntimeError(f"no picture at {start} s, the video lasts {end:.1f} s")
+                start = next((s for s in (end - 0.2, end - 1, 0.0) if s >= 0 and footage_frame(path, s, frame)), None)
+                if start is None:
+                    raise RuntimeError("unreadable video")
+                print(f"  [!] {label}: the video lasts only {end:.1f} s, its last frame is held")
+        return {"path": path, "start": start, "focus": entry.get("focus", 0.5)}
+    except Exception as err:
+        print(f"  [!] {label}: clip not usable ({err}), image used instead")
+        return None
 
 
 # ---------- Shorts ----------
