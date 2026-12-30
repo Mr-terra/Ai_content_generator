@@ -11,8 +11,8 @@ Everything is configurable in `channel/` so you can build your own channel.
 1. **Voice**: [Chatterbox](https://github.com/resemble-ai/chatterbox) locally (expressive, MIT), cloning a reference clip
    made with [Kokoro](https://github.com/hexgrad/kokoro); or Kokoro alone (fast, per-word timestamps).
    Micro pauses are added between sentences automatically.
-2. **Images**: automatic search and download from the [NASA Image Library](https://images.nasa.gov),
-   or your own images.
+2. **Images**: automatic search and download from the [NASA Image Library](https://images.nasa.gov), Pexels and
+   Pixabay, your own images, or 2D/3D animations.
 3. **Rendering**: 1080×1920, slow zoom, vignette, subtitles synced word by word with the current
    word highlighted (up to 2 lines), optional music.
 4. **Output**: `output/<week>/<script>/<script>.mp4` + `upload.txt` (title, description, hashtags).
@@ -32,7 +32,13 @@ powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
 Or, in Claude Code: **"Install the project"**.
 
-`setup.ps1` also installs the Chatterbox voice engine (`chatterbox-tts` with `--no-deps`, then
+Then render the example (no API key needed):
+```powershell
+.venv\Scripts\python.exe make_short.py weeks\example\01-pathfinder.json
+```
+Free Pexels / Pixabay keys (`.env`) give more images; Blender is only needed for 3D scenes.
+
+`setup.ps1` also installs Manim (animations) and the Chatterbox voice engine (`chatterbox-tts` with `--no-deps`, then
 `requirements-chatterbox.txt`). The first render downloads its weights (~3 GB) from Hugging Face.
 Chatterbox runs best on an NVIDIA GPU; on CPU, set `"tts": "kokoro"` for speed.
 
@@ -46,6 +52,7 @@ Chatterbox runs best on an NVIDIA GPU; on CPU, set `"tts": "kokoro"` for speed.
 | `channel/script-structure.md` | the narrative skeleton of the scripts |
 | `channel/editorial-rules.md` | accuracy rules and preferred sources |
 | `channel/media.md` | allowed sources of images, music, voices and their licences |
+| `channel/validated-settings.md` | long-video settings that worked (voice, music, 3D), starting point of the next ones |
 | `channel/publishing.json` | publishing slot of each episode (day, time, timezone) and platforms, used by `upload_pack.py`; uploads are done by hand with each platform's scheduler |
 | `topics/backlog.md` | your pool of themes and topics (created from `topics/backlog.example.md` by `setup.ps1`) |
 | `topics/archive.md` | every topic already planned, written or published, so none is used twice (created by `archive.py`) |

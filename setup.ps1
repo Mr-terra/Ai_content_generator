@@ -71,6 +71,12 @@ if ($LASTEXITCODE -ne 0) { Fail "chatterbox-tts install failed" }
 & $venvPy -m pip install -r requirements-chatterbox.txt --quiet
 if ($LASTEXITCODE -ne 0) { Fail "pip install -r requirements-chatterbox.txt failed" }
 
+Step "Animations: Manim (requirements-longform.txt)"
+& $venvPy -m pip install -r requirements-longform.txt --quiet
+if ($LASTEXITCODE -ne 0) { Warn "Manim install failed: long videos and animated scenes will not work, plain Shorts will." }
+if (Get-ChildItem "$env:ProgramFiles\Blender Foundation" -Filter blender.exe -Recurse -ErrorAction SilentlyContinue) { Ok "Blender found" }
+else { Warn "Blender not found (optional, 3D scenes only): winget install --id BlenderFoundation.Blender.LTS.4.5 --exact" }
+
 if ($cuda) {
     $ok = & $venvPy -c "import torch; print(torch.cuda.is_available())" 2>$null
     if ($ok -ne "True") {
@@ -86,8 +92,10 @@ Step "Folders"
 foreach ($d in "topics", "plans", "weeks", "channel", "assets\music", "assets\fonts", "cache\images", "output") {
     New-Item -ItemType Directory -Force $d | Out-Null
 }
-if (-not (Test-Path "topicsacklog.md")) { Copy-Item "topicsacklog.example.md" "topicsacklog.md" }
-Ok "Folders ready (topicsacklog.md created from the example if missing)"
+if (-not (Test-Path "topics\backlog.md")) { Copy-Item "topics\backlog.example.md" "topics\backlog.md" }
+Ok "Folders ready (topics\backlog.md created from the example if missing)"
+
+if (-not (Test-Path ".env")) { Copy-Item ".env.example" ".env"; Warn "Optional: add your free Pexels / Pixabay keys to .env (NASA needs none)" }
 
 # 7. Voice test
 Step "Voice test (Kokoro, downloads the model on first run)"

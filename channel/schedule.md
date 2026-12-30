@@ -15,6 +15,8 @@ The month, split into ISO weeks (`weeks/YYYY-Www/`).
 To disable the news episode, delete the "Episode 07" line above (and its slot in `publishing.json`).
 
 ## Long videos and their extracts (on top of the daily Shorts)
+- **Rhythm**: one long video every two weeks (from 2027-01-09: 9 Jan, 23 Jan, 6 Feb), to be reviewed with
+  the numbers after the third one.
 - **Long video**: Saturday 18:00, ideally the day a Short on the same subject is out at 21:00
   (set the long video as that Short's "Related video").
 - **Extracts** (2-3 Shorts cut from it): the following week, at 18:00 on Tuesday, Thursday and Saturday.
