@@ -6,8 +6,8 @@ Both follow the narration (timing json {"duration", "words"}), write the sound e
 out.sfx.json and return a one-line report ("Scene: ok" + notes, or "Scene: FAILED" + error).
 
 Try a scene without a video (default 8 s, or --timing voice.json):
-  python -m src.clips longform/<slug>/scenes3d.py F8Turn output/preview/f8.mp4 [--dur 8] [--short]
-  python -m src.clips longform/<slug>/scenes3d.py F8Turn output/preview/f8.png --stills 0 4 7.9   (3D only)
+  python -m src.clips longform/<slug>/scenes3d.py F8Turn output/tests/preview/f8.mp4 [--dur 8] [--short]
+  python -m src.clips longform/<slug>/scenes3d.py F8Turn output/tests/preview/f8.png --stills 0 4 7.9   (3D only)
 """
 import hashlib
 import json

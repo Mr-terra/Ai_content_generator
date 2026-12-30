@@ -3,7 +3,7 @@
 Usage: .venv/Scripts/python.exe preview_images.py weeks/YYYY-Www [weeks/... or script.json ...]
 
 For each script: downloads (or reuses from cache) the image of every scene, exactly as
-make_short.py would pick it, and writes output/preview/<week>/<script>.jpg: one tile per picture
+make_short.py would pick it, and writes output/tests/preview/<week>/<script>.jpg: one tile per picture
 (scenes with "images" have several: 3a, 3b...; animated scenes show one frame, marked [2D] or [3D])
 with its number, source and query. Check for off-topic images, logos, brands, text and people
 presented as the story's real protagonists (channel/media.md), then fix the scene's
@@ -74,7 +74,7 @@ def sheet(script: Path, cfg):
         draw.text((x + 8, y + 36), label, fill=(230, 230, 230), font=font)
         title = credit_of(img).get("Title", "") if img and not kind else ""
         lines.append(f"  {tag} [{src}] {sc[kind] if kind else e.get('image_query')!r} -> {title[:80]}")
-    target = Path("output/preview") / script.parent.name / f"{script.stem}.jpg"
+    target = Path("output/tests/preview") / script.parent.name / f"{script.stem}.jpg"
     target.parent.mkdir(parents=True, exist_ok=True)
     out.save(target, quality=85)
     print(f"{target}")

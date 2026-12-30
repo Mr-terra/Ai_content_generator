@@ -15,7 +15,7 @@ Everything is configurable in `channel/` so you can build your own channel.
    Pixabay, your own images, or 2D/3D animations.
 3. **Rendering**: 1080×1920, slow zoom, vignette, subtitles synced word by word with the current
    word highlighted (up to 2 lines), optional music.
-4. **Output**: `output/<week>/<script>/<script>.mp4` + `upload.txt` (title, description, hashtags).
+4. **Output**: `output/shorts/renders/<week>/<script>/<script>.mp4` + `upload.txt` (title, description, hashtags).
 
 ## Requirements
 - Windows 10/11 (the Python code is portable, but `setup.ps1` and default paths target Windows).

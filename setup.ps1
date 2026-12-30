@@ -89,7 +89,7 @@ if ($cuda) {
 
 # 6. Folders
 Step "Folders"
-foreach ($d in "topics", "plans", "weeks", "channel", "assets\music", "assets\fonts", "cache\images", "output") {
+foreach ($d in "topics", "plans", "weeks", "channel", "assets\music", "assets\fonts", "cache\images", "output\shorts", "output\longform", "output\tests") {
     New-Item -ItemType Directory -Force $d | Out-Null
 }
 if (-not (Test-Path "topics\backlog.md")) { Copy-Item "topics\backlog.example.md" "topics\backlog.md" }
@@ -104,12 +104,12 @@ import json, warnings; warnings.filterwarnings('ignore')
 from src.voice import synth
 cfg = json.load(open('config.json', encoding='utf-8-sig'))
 cfg['tts'] = 'kokoro'
-d, w = synth('Voice test. Everything is ready.', cfg, 'output/test_voice.wav')
+d, w = synth('Voice test. Everything is ready.', cfg, 'output/tests/test_voice.wav')
 print('%.1f s, %d words timed' % (d, len(w)))
 "@
 & $venvPy -c $test
 if ($LASTEXITCODE -ne 0) { Fail "Voice test failed. If the error mentions espeak, install espeak-ng (winget search espeak)." }
-Ok "Voice test written to output\test_voice.wav"
+Ok "Voice test written to output\tests\test_voice.wav"
 
 Write-Host "`nSetup complete. Try:" -ForegroundColor Green
 Write-Host "  .venv\Scripts\python.exe make_short.py weeks\example\01-pathfinder.json"

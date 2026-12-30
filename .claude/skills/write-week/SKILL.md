@@ -34,7 +34,7 @@ Input: a week label `YYYY-Www`. Work on that week only.
      real image exists: usually 0-2 scenes per Short, no quota; real photos for real people, places, events.
      Code in `NN-slug_anim.py` (`ShortScene`) or `NN-slug_3d.py` (`Scene3D`) beside the script, subject in the
      safe box (`self.stage()`, `self.orbit()`), not on scene 0; keep an `image_query` as a fallback.
-     Try it: `.venv/Scripts/python.exe -m src.clips <file> <Class> output/preview/x.mp4 --short`;
+     Try it: `.venv/Scripts/python.exe -m src.clips <file> <Class> output/tests/preview/x.mp4 --short`;
    - `image_query` per scene (see channel/media.md); space scripts `"image_source": ["nasa","pixabay","pexels"]`;
    - `"sfx": true` (impact under the hook) and `"whoosh": true` on the mini-twist scene only
      (1-2 per Short, never every cut), `"series"` (from the plan) and

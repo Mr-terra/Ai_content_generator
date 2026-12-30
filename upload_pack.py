@@ -6,7 +6,7 @@ Instagram). This avoids developer accounts, API audits and any automated access 
 
 Usage: .venv/Scripts/python.exe upload_pack.py YYYY-MM
 
-Creates output/upload/YYYY-MM/:
+Creates output/shorts/upload/YYYY-MM/:
 - one folder per publishing slot (e.g. "2026-12-01_Tue-18h00/") holding the video named after its
   title, so the platforms pre-fill the title from the file name. Characters Windows forbids in file
   names (? : " etc.) are replaced by look-alikes: UPLOAD.md flags those titles to paste by hand;
@@ -75,14 +75,14 @@ def main():
     year, mon = map(int, month.split("-"))
     cfg = json.loads((ROOT / "channel" / "publishing.json").read_text(encoding="utf-8"))
     now = dt.datetime.now(ZoneInfo(cfg["timezone"]))
-    out = ROOT / "output" / "upload" / month
+    out = ROOT / "output" / "shorts" / "upload" / month
     out.mkdir(parents=True, exist_ok=True)
 
     entries, missing = [], []
     for week, _, _ in plan_month.iso_weeks(year, mon):
         for script in sorted((ROOT / "weeks" / week).glob("*.json")):
             ep, slug = script.stem[:2], script.stem
-            video = ROOT / "output" / week / slug / f"{slug}.mp4"
+            video = ROOT / "output" / "shorts" / "renders" / week / slug / f"{slug}.mp4"
             when = slot_time(week, "sunday" if "-sunday-" in slug else ep, cfg)
             if not video.exists():
                 missing.append(f"{week}/{slug}")

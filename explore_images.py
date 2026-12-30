@@ -1,7 +1,7 @@
 """Candidate images for a query, to pick a better image_query / image_pick before rendering.
 
 Usage: .venv/Scripts/python.exe explore_images.py "source|query" ["source|query" ...]
-       source = nasa, pixabay or pexels. Writes output/preview/explore.jpg: one row per query,
+       source = nasa, pixabay or pexels. Writes output/tests/preview/explore.jpg: one row per query,
        picks 0-5 (the number to put in "image_pick"). Images are cached like make_short.py does.
 """
 import sys
@@ -35,7 +35,7 @@ def main(args):
                 im.thumbnail((W - 4, H - 4))
                 sheet.paste(im, (pick * W + 2, y + LABEL))
             d.text((pick * W + 6, y + LABEL + 2), str(pick), font=font, fill=(255, 0, 0))
-    out = Path("output/preview/explore.jpg")
+    out = Path("output/tests/preview/explore.jpg")
     out.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out, quality=80)
     print(out)

@@ -95,7 +95,7 @@ Every second must justify staying. Pacing to respect (times for ~10 min, scale t
   a twist or big turn (at least 60 s apart); `self.sfx(...)` in scenes on appearances, alarms and gags.
   Shorts: impact under the hook, `"whoosh": true` on the mini-twist scene only (1-2 per Short).
 - **Voice**: `"voice": {"exaggeration": 0.9, "cfg_weight": 0.3}` on the 1-3 most tense blocks only
-  (after listening to output/voice_test/ samples), calmer default elsewhere.
+  (after listening to output/tests/voice_test/ samples), calmer default elsewhere.
 - **Pacing check**: `make_long.py ... --steps voice,check` (before the long renders) flags a missing
   open question in the first 20 s and any 2 min without a question or open loop (`"loop": true`).
 - **Shorts extracts** (`shorts`): 2-3 self-contained moments of 30-60 s (start on a strong line,

@@ -12,13 +12,13 @@ posters, diagrams with captions or mission patches, no anaglyphs, no identifiabl
 real protagonist of the story unless it is them (NASA archive photos of the real people are fine).
 
 1. `.venv/Scripts/python.exe preview_images.py weeks/YYYY-Www` then Read each
-   `output/preview/YYYY-Www/<script>.jpg`.
+   `output/tests/preview/YYYY-Www/<script>.jpg`.
    One tile per picture: `3a`, `3b` = entries of `"images"`; `[2D]`/`[3D]` = one frame of an animation (check that
    the subject is complete and above the middle of the frame; report a problem, do not edit the .py files).
    A scene with one still image and more than ~10 words lasts over 4 s: add a second picture with `"images"`.
 2. For each bad tile, find a replacement:
    `.venv/Scripts/python.exe explore_images.py "nasa|query" "pixabay|query"` and Read
-   `output/preview/explore.jpg` (row = query, number = image_pick). NASA for space subjects
+   `output/tests/preview/explore.jpg` (row = query, number = image_pick). NASA for space subjects
    (exact names), Pixabay for generic visuals ("circuit board", "server room", "electrical cabinet").
 3. Edit the scene (or its `images` entry): `image_query`, `image_pick` (omit for 0), optional scene `image_source`
    ("nasa" or "pixabay"). Never touch narration, titles or config.json.

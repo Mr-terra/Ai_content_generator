@@ -65,7 +65,7 @@ Before each workflow, re-read the relevant files in `channel/` and apply them:
   --remix` redoes the sound only (seconds, same picture), then rebuild the upload pack.
 - `series`, `pinned_comment`: copied to the upload pack (playlist, comment to post and pin).
 - Scene `voice` (optional): `{"exaggeration": 0.9, "cfg_weight": 0.3}` for a more intense delivery
-  (user choice, sample C in `output/voice_test/`; most tense scene only).
+  (user choice, sample C in `output/tests/voice_test/`; most tense scene only).
 - Script `voice` `{"spoken": true}` (every script from 2027-W02, and long videos): years, ordinals and numbers are
   written out for the voice ("1981" → "nineteen eighty-one", `src/spoken.py`); captions and cue words keep the
   digits. Write digits normally in `narration`. `"say": {"GPC": "G P C"}` fixes a name. Check a text:
@@ -91,7 +91,7 @@ Before each workflow, re-read the relevant files in `channel/` and apply them:
   Short, no quota; real people, places and events keep real photos. Not on the first scene, or let the
   subject arrive after the hook text (`self.hook_time`).
 - Before rendering, check the images: `.venv/Scripts/python.exe preview_images.py weeks/YYYY-Www`
-  writes contact sheets in `output/preview/` (open them, fix queries/picks, run again).
+  writes contact sheets in `output/tests/preview/` (open them, fix queries/picks, run again).
 
 ## Workflows (triggered by the user, in any language)
 
@@ -116,7 +116,7 @@ passing only the week label. Agents return short summaries; relay what matters t
 
 - Independent weeks can run in parallel (writer of week N+1 while images of week N are checked).
   Never two agents on the same week at the same time; renders one at a time (single GPU).
-- The user uploads and schedules by hand (`output/upload/YYYY-MM/UPLOAD.md`): no API, no browser
+- The user uploads and schedules by hand (`output/shorts/upload/YYYY-MM/UPLOAD.md`): no API, no browser
   automation (platform terms). Never publish anything. Once the user confirms publication,
   run `.venv/Scripts/python.exe archive.py publish YYYY-Www [NN ...]`.
 - Without agents (or for a quick fix), follow the same skills directly.
@@ -179,6 +179,8 @@ Stop at the first error and explain it before continuing.
 
 ## Technical rules
 - Run commands from the project root.
+- `output/` layout (user choice, keep it tidy): `shorts/upload/YYYY-MM/` (ready to post), `shorts/renders/YYYY-Www/`,
+  `longform/<slug>/`, `branding/`, and `tests/` for everything else (trials, samples, previews). Nothing loose at the root.
 - Always use `.venv/Scripts/python.exe` (PowerShell and Git Bash). Do not activate the venv.
 - Ask before installing system software (winget).
 - Do not change `config.json` without the user's agreement.

@@ -76,7 +76,7 @@ subject by itself, `self.at("word")` gives the time of a word, `self.streaks()` 
 1. `.venv/Scripts/python.exe make_long.py longform/<slug> --steps voice,check`: fix every `[!] pacing`.
 2. Smoke-test each scene in low quality (`python -m manim render -ql ... scenes.py Scene`, sequentially)
    and look at their last frames: overlaps, text off-frame, `[cue]`/`[timing]`/`[safe]` lines.
-   3D: `python -m src.clips longform/<slug>/scenes3d.py Name output/preview/name.png --stills 0 3 6` and compare the
+   3D: `python -m src.clips longform/<slug>/scenes3d.py Name output/tests/preview/name.png --stills 0 3 6` and compare the
    shape with a reference photo.
 3. Full render: `make_long.py longform/<slug>` (background). Then fix static shots over 5 s and
    check frames every 15 s (contact sheets at full size for the user) and each gag frame.

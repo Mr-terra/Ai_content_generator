@@ -20,7 +20,7 @@ from src.voice import SR, strip_markers, synth, with_overrides
 
 def make(script_path: Path, cfg):
     data = json.loads(script_path.read_text(encoding="utf-8-sig"))
-    work = Path("output") / script_path.parent.name / script_path.stem
+    work = Path("output/shorts/renders") / script_path.parent.name / script_path.stem
     work.mkdir(parents=True, exist_ok=True)
     print(f"\n>> {data['title']}")
 
@@ -158,7 +158,7 @@ def main():
     for s in scripts:
         if args.remix:
             data = json.loads(s.read_text(encoding="utf-8-sig"))
-            video = Path("output") / s.parent.name / s.stem / f"{s.stem}.mp4"
+            video = Path("output/shorts/renders") / s.parent.name / s.stem / f"{s.stem}.mp4"
             remix(video, data.get("music"), cfg, data.get("sfx", False))
             print(f"  [OK] {video} (sound only)")
         else:
