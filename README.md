@@ -76,6 +76,8 @@ All the settings, commands and code are explained in the **[reference](docs/refe
 ## Licences
 
 - This project is under the MIT licence.
+- The `blender-*` skills in `.claude/skills/` come from [TerminalSkills/skills](https://github.com/TerminalSkills/skills)
+  (Apache-2.0, licence in each folder), with a project note added at the top.
 - **Music**: none is included. Add tracks you have the right to use on every platform where you post.
 - **Voices**: clone only your own voice, or one you have written permission to use.
 - **Images**: NASA images are generally free of copyright, but check each one. Credits are saved with each video.

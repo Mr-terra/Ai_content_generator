@@ -71,6 +71,8 @@ on screen within 0.5 s.
 subject by itself, `self.at("word")` gives the time of a word, `self.streaks()` gives speed,
 `wire()` + `self.draw()` / `self.dim()` light up a signal path, `orbiter()` is the Shuttle alone (bay closed or open),
 `earth()` + `self.space()` put it in orbit. No label or logo in 3D.
+For what the kit lacks (bevels and booleans, glass, depth of field, bloom), read the `blender-*` skill concerned
+(`.claude/skills/blender-scripting`, `-animation`, `-render-automation`, `-compositing`), its project note first.
 
 ## 6. Check, then render
 1. `.venv/Scripts/python.exe make_long.py longform/<slug> --steps voice,check`: fix every `[!] pacing`.
