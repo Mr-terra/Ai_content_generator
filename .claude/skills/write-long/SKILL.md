@@ -73,6 +73,8 @@ subject by itself, `self.at("word")` gives the time of a word, `self.streaks()` 
 `earth()` + `self.space()` put it in orbit. No label or logo in 3D.
 For what the kit lacks (bevels and booleans, glass, depth of field, bloom), read the `blender-*` skill concerned
 (`.claude/skills/blender-scripting`, `-animation`, `-render-automation`, `-compositing`), its project note first.
+Look of a machine or a shot (detail, materials, light, camera): `.claude/skills/blender-look/SKILL.md`. Rhythm and easing of
+the 2D scenes: `.claude/skills/motion-design/SKILL.md`.
 
 ## 6. Check, then render
 1. `.venv/Scripts/python.exe make_long.py longform/<slug> --steps voice,check`: fix every `[!] pacing`.
