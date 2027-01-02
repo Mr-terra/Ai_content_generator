@@ -73,6 +73,7 @@ subject by itself, `self.at("word")` gives the time of a word, `self.streaks()` 
 `earth()` + `self.space()` put it in orbit. No label or logo in 3D.
 For what the kit lacks (bevels and booleans, glass, depth of field, bloom), read the `blender-*` skill concerned
 (`.claude/skills/blender-scripting`, `-animation`, `-render-automation`, `-compositing`), its project note first.
+Screens, terminals, code, text effects: `{"html": "Name"}`, `.claude/skills/html-scenes/SKILL.md`.
 Look of a machine or a shot (detail, materials, light, camera): `.claude/skills/blender-look/SKILL.md`. Rhythm and easing of
 the 2D scenes: `.claude/skills/motion-design/SKILL.md`.
 

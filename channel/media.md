@@ -87,3 +87,4 @@
 
 ## Fonts
 - Montserrat (SIL Open Font License, `assets/fonts/OFL.txt`): free to use and redistribute.
+- JetBrains Mono (SIL Open Font License, `assets/fonts/OFL-jetbrains-mono.txt`): code and terminals in html scenes.

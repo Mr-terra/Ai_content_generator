@@ -1,0 +1,6 @@
+{
+  "name": "html-scenes",
+  "private": true,
+  "description": "Renderer of the \"html\" scenes, installed in cache/hyperframes by: python -m src.html_clips --install",
+  "dependencies": { "gsap": "3.15.1", "hyperframes": "0.10.87", "node-win-x64": "22.24.0" }
+}

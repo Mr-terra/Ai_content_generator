@@ -4,7 +4,7 @@ Usage: .venv/Scripts/python.exe preview_images.py weeks/YYYY-Www [weeks/... or s
 
 For each script: downloads (or reuses from cache) the image of every scene, exactly as
 make_short.py would pick it, and writes output/tests/preview/<week>/<script>.jpg: one tile per picture
-(scenes with "images" have several: 3a, 3b...; animated scenes show one frame, marked [2D] or [3D])
+(scenes with "images" have several: 3a, 3b...; animated scenes show one frame, marked [2D], [3D] or [html])
 (archive clips: a frame from the middle of the part used, marked [clip]; archive sounds: one line of text)
 with its number, source and query. Check for off-topic images, logos, brands, text and people
 presented as the story's real protagonists (channel/media.md), then fix the scene's
@@ -80,7 +80,7 @@ def sheet(script: Path, cfg):
             dur = spoken_time(sc)
             img, res = short_clip(script, sc, dur, proportional_words(text, dur), (cfg["width"], cfg["height"]),
                                   cfg["fps"], still=True)
-            src = "3D" if kind == "scene3d" else "2D"
+            src = {"scene3d": "3D", "html": "html"}.get(kind, "2D")
             if "\n" in res:  # failure, or notes ([cue], [safe])
                 print(f"  [!] scene {tag}: {res}")
         elif clip:

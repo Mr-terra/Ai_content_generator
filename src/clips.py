@@ -1,7 +1,8 @@
-"""Clips shared by the long videos and the Shorts: 2D (Manim) and 3D (Blender) animations, archive footage.
+"""Clips shared by the long videos and the Shorts: 2D (Manim), 3D (Blender) and html (HyperFrames) animations, archive footage.
 
   manim_clip(file, "Scene", out, ...)    one TimedScene (src/manim_kit.py)   -> out.mp4
   blender_clip(file, "Scene", out, ...)  one Scene3D (src/blender_kit.py)    -> out.mp4
+  html_clip (src/html_clips.py)          one <Name>.html scene               -> out.mp4
   footage(entry, label)                  archive video of a Short, cut and cropped while rendering (src/render.py)
 The animations follow the narration (timing json {"duration", "words"}), write the sound effects of the scene to
 out.sfx.json and return a one-line report ("Scene: ok" + notes, or "Scene: FAILED" + error).
@@ -20,6 +21,8 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+
+from src.html_clips import html_clip
 
 ROOT = Path(__file__).resolve().parents[1]
 NO_BLENDER = ("Blender not found: 3D scenes (\"scene3d\") need it. Install it with\n"
@@ -177,12 +180,15 @@ def footage(entry, label):
 
 # ---------- Shorts ----------
 def animated(sc):
-    """"anim", "scene3d" or None: the kind of animation a Short's scene asks for."""
-    return next((k for k in ("scene3d", "anim") if sc.get(k)), None)
+    """"anim", "scene3d", "html" or None: the kind of animation a Short's scene asks for."""
+    return next((k for k in ("scene3d", "html", "anim") if sc.get(k)), None)
 
 
-def short_file(script_path, kind):
-    """Animation code of a Short, beside its script: NN-slug_3d.py (Blender) or NN-slug_anim.py (Manim)."""
+def short_file(script_path, kind, name=""):
+    """Animation code of a Short, beside its script: NN-slug_3d.py (Blender), NN-slug_anim.py (Manim) or
+    NN-slug_html/<name>.html (HyperFrames)."""
+    if kind == "html":
+        return script_path.with_name(script_path.stem + "_html") / f"{name}.html"
     return script_path.with_name(script_path.stem + ("_3d.py" if kind == "scene3d" else "_anim.py"))
 
 
@@ -191,13 +197,15 @@ def short_clip(script_path, sc, duration, words, size, fps, hook=0.0, still=Fals
     code, shared helpers, size). still=True: one quick PNG frame for preview_images.py.
     Returns (path or None, report)."""
     kind = animated(sc)
-    code = short_file(Path(script_path), kind)
-    if not has_scene(code, sc[kind]):
-        return None, f"{sc[kind]}: FAILED\n  class not found in {code}"
-    shared = ("blender_kit.py", "machines3d.py") if kind == "scene3d" else ("manim_kit.py", "machines.py")
+    code = short_file(Path(script_path), kind, sc[kind])
+    if not (code.exists() if kind == "html" else has_scene(code, sc[kind])):
+        return None, f"{sc[kind]}: FAILED\n  " + (f"{code} not found" if kind == "html" else f"class not found in {code}")
+    shared = {"scene3d": ("blender_kit.py", "machines3d.py"), "anim": ("manim_kit.py", "machines.py"),
+              "html": ("html/kit.js", "html/kit.css", "html/package.json")}[kind]
+    beside = sorted(p for p in code.parent.rglob("*") if p.is_file() and p != code) if kind == "html" else []
     timing = json.dumps({"duration": duration, "words": [list(w) for w in words]})
     h = hashlib.sha1(json.dumps([kind, sc[kind], timing, size, fps, hook, still]).encode())
-    for f in (code, *(ROOT / "src" / s for s in shared)):
+    for f in (code, *(ROOT / "src" / s for s in shared), *beside):
         h.update(f.read_bytes())
     out = ROOT / "cache/anim" / f"{h.hexdigest()[:16]}{'.png' if still else '.mp4'}"
     if out.exists():
@@ -207,8 +215,11 @@ def short_clip(script_path, sc, duration, words, size, fps, hook=0.0, still=Fals
         tmp = Path(tmp)
         (tmp / "timing.json").write_text(timing, encoding="utf-8")
         at = round(duration * 0.6, 2)
-        if kind == "scene3d" and still:
-            res = blender_clip(code, sc[kind], tmp / "s.png", tmp / "timing.json", size, fps, hook, stills=[at])
+        if kind == "html" and not still:
+            res = html_clip(code, out, tmp / "timing.json", size, fps, hook)
+        elif still and kind in ("scene3d", "html"):
+            res = (html_clip(code, tmp / "s.png", tmp / "timing.json", size, fps, hook, stills=[at]) if kind == "html" else
+                   blender_clip(code, sc[kind], tmp / "s.png", tmp / "timing.json", size, fps, hook, stills=[at]))
             shots = list(tmp.glob("s_*.png"))
             if shots:
                 shutil.move(str(shots[0]), out)

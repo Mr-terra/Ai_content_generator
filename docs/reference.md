@@ -83,6 +83,9 @@ Kokoro voices exist for English, Spanish, French, Hindi, Italian, Japanese, Port
 - **2D and 3D animations**: Manim (`src/manim_kit.py`, machines in `src/machines.py`) and Blender (`src/blender_kit.py`,
   `src/machines3d.py`), in long videos and in Shorts, synced on the voice, rendered automatically and cached.
   3D needs Blender: `winget install --id BlenderFoundation.Blender.LTS.4.5 --exact` (without it, everything else works).
+- **HTML scenes** (`{"html": "Name"}`): motion design in HTML/CSS/GSAP (screens, terminals, code, glitches, maps), rendered by
+  [HyperFrames](https://github.com/heygen-com/hyperframes), synced on the voice like the others. Install once:
+  `.venv\Scripts\python.exe -m src.html_clips --install` (needs npm, stays in `cache/hyperframes/`, telemetry off).
 - **Several pictures per Shorts scene** (`"images"`), so the picture changes every 3-4 s.
 - **Pacing check** (`make_long.py ... --steps voice,check`): open question in the first 20 s, never
   2 min without a question or open loop.
@@ -133,4 +136,5 @@ In `src/`:
 | `subtitles.py`, `render.py`, `sfx.py` | subtitles, editing and music, sound effects |
 | `clips.py`, `manim_kit.py`, `machines.py` | 2D animations, archive clips |
 | `blender_kit.py`, `blender_run.py`, `machines3d.py` | 3D animations |
+| `html_clips.py`, `html/` | html scenes (HyperFrames) |
 | `thumbnail.py` | thumbnails |

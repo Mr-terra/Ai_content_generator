@@ -15,6 +15,7 @@ Inputs in longform/<slug>/ (channel content, stays local):
                 or both {"scene3d": A, "until": "the first digital", "anim": B, "caption": ...}: the 3D shot opens the
                 block, then the diagram takes over on those words (B is timed on the whole block; its first
                 cues are hidden, what they drew is there)
+                or {"html": "Name"}: html/Name.html, motion design rendered by HyperFrames (src/html_clips.py)
                 or archive footage {"video": path | "video_query": q (NASA), "video_pick": n, "start": s, "caption": ...}
                 Optional block keys: "voice" {"exaggeration", "cfg_weight"} (delivery of that block),
                 "whoosh": true (a whoosh on the cut into this block: the twist, a big turn; rare),
@@ -44,6 +45,7 @@ from pathlib import Path
 import numpy as np
 
 from src.clips import NO_BLENDER, black_bars, blender_clip, blender_exe, has_scene, manim_clip, probe
+from src.html_clips import NO_HF, html_clip, installed
 
 ROOT = Path(__file__).resolve().parent
 W, H, FPS = 1920, 1080, 30
@@ -186,7 +188,24 @@ def step_anim(script, folder, work, only, force, jobs):
     with ThreadPoolExecutor(jobs) as ex:
         for i, res in enumerate(ex.map(lambda t: manim_clip(*t, media / t[2].stem, (W, H), FPS), tasks)):
             print(f"  [{i + 1}/{len(tasks)}] {res}")
+    _step_html(script, folder, work, only, force)
     _step_3d(script, folder, work, only, force)
+
+
+def _step_html(script, folder, work, only, force):
+    """HTML scenes (HyperFrames), one at a time: each render already uses several processes."""
+    tasks = []
+    for bid, _, b in blocks_of(script):
+        if "html" not in b["visual"] or (only and bid not in only):
+            continue
+        out, src = clip_path(work, bid, b), folder / "html" / f"{b['visual']['html']}.html"
+        newest = max((p.stat().st_mtime for p in src.parent.rglob("*") if p.is_file()), default=0)
+        if force or not (out.exists() and out.stat().st_mtime > newest):
+            tasks.append((bid, src, out, voice_files(work, bid)[0]))
+    if tasks and not installed():
+        raise SystemExit(f"  [!] {NO_HF}")
+    for i, (bid, src, out, meta) in enumerate(tasks):
+        print(f"  [html {i + 1}/{len(tasks)}] {bid} {html_clip(src, out, meta, (W, H), FPS)}", flush=True)
 
 
 def _step_3d(script, folder, work, only, force):
@@ -326,7 +345,7 @@ def step_photo(script, work, only, force):
     credits = []
     for bid, _, b in blocks_of(script):
         v = b["visual"]
-        if "anim" in v and "scene3d" not in v:
+        if "html" in v or ("anim" in v and "scene3d" not in v):
             continue
         if "scene3d" in v:  # rendered by step_anim; models from outside leave a credit
             side = clip_path(work, bid, b).with_suffix(".credit.txt")

@@ -76,6 +76,8 @@ Step "Animations: Manim (requirements-longform.txt)"
 if ($LASTEXITCODE -ne 0) { Warn "Manim install failed: long videos and animated scenes will not work, plain Shorts will." }
 if (Get-ChildItem "$env:ProgramFiles\Blender Foundation" -Filter blender.exe -Recurse -ErrorAction SilentlyContinue) { Ok "Blender found" }
 else { Warn "Blender not found (optional, 3D scenes only): winget install --id BlenderFoundation.Blender.LTS.4.5 --exact" }
+if (Test-Path "cache\hyperframes\node_modules\hyperframes") { Ok "HyperFrames found" }
+else { Warn "HyperFrames not installed (optional, html scenes only): .venv\Scripts\python.exe -m src.html_clips --install" }
 
 if ($cuda) {
     $ok = & $venvPy -c "import torch; print(torch.cuda.is_available())" 2>$null

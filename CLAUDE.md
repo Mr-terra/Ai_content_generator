@@ -97,6 +97,8 @@ Before each workflow, re-read the relevant files in `channel/` and apply them:
   what a photo cannot (a mechanism, a failure, a motion) or when no good real image exists: usually 0-2 per
   Short, no quota; real people, places and events keep real photos. Not on the first scene, or let the
   subject arrive after the hook text (`self.hook_time`).
+- `html` (optional, scene): `"html": "Name"`, motion design in HTML/CSS/GSAP rendered by HyperFrames (`src/html_clips.py`), code in
+  `NN-slug_html/Name.html`: screens, terminals, code, glitches, big text. How, and when to prefer it: skill `html-scenes`.
 - Before rendering, check the images: `.venv/Scripts/python.exe preview_images.py weeks/YYYY-Www`
   writes contact sheets in `output/tests/preview/` (open them, fix queries/picks, run again).
 
@@ -143,6 +145,7 @@ passing only the week label. Agents return short summaries; relay what matters t
 - Visual style (user choice): explanatory diagrams and animations, few photos and only relevant ones
   (`{"image": ...}` or `{"image_query": ...}` with a caption), 2-3 archive clips on real key moments
   (`{"video_query": ..., "start": s, "caption": ...}`, NASA, muted). Total ≥ 8 min (mid-roll ads), ~1350-1500 words.
+- HTML scenes: `{"html": "Name"}` = `html/Name.html` in the video's folder (skill `html-scenes`): screens, code, text effects.
 - Machines and 3D: 2D diagrams explain (always kept), 2D animated machines illustrate (`src/machines.py`:
   `Shuttle`, `Orbiter`, `smoke`), and 2-3 3D shots of 5-10 s impress at the hook, the presentation or the peak:
   block `{"scene3d": "Name"}`, one `Scene3D` in `scenes3d.py` (`src/blender_kit.py`, ready-made machines in
@@ -181,6 +184,7 @@ Stop at the first error and explain it before continuing.
 4. **If an error mentions espeak**: propose installing espeak-ng (`winget search espeak`).
    **4b. For 3D scenes (optional)**: propose `winget install --id BlenderFoundation.Blender.LTS.4.5 --exact` (ask
    first). Found automatically in Program Files, or through the `BLENDER_EXE` environment variable.
+   **4c. For html scenes (optional)**: `.venv/Scripts/python.exe -m src.html_clips --install` (needs npm; ~420 MB in `cache/hyperframes/`).
 5. **Production test**: `.venv/Scripts/python.exe make_short.py weeks/example/01-pathfinder.json`,
    then report the duration and the path of the video.
 6. **Summary**: one line per step (OK / problem / action for the user).

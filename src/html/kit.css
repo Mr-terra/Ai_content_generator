@@ -1,0 +1,16 @@
+/* Look of the "html" scenes: same palette and fonts as src/manim_kit.py. */
+@font-face { font-family: "Montserrat"; src: url("fonts/Montserrat-ExtraBold.ttf"); }
+@font-face { font-family: "Anton"; src: url("fonts/Anton-Regular.ttf"); }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/JetBrainsMono-Bold.ttf"); }
+:root { --bg: #0C111C; --panel: #162033; --navy: #1D3A6E; --gold: #FFC23D; --cyan: #5AC8E6; --white: #F0F0F0;
+        --grey: #5A6270; --red: #FF5A5A; --green: #5AE68C; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); overflow: hidden; }
+#root { position: relative; overflow: hidden; width: var(--w); height: var(--h); background: var(--bg);
+        color: var(--white); font-family: "Montserrat"; }
+/* free area: above the subtitles and under the platform bar (Shorts), inside the margins (long videos) */
+.stage { position: absolute; left: var(--sl); top: var(--st); width: calc(var(--sr) - var(--sl));
+         height: calc(var(--sb) - var(--st)); }
+.center { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.mono { font-family: "JetBrains Mono"; }
+.big { font-family: "Anton"; font-weight: 400; }

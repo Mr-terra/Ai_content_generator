@@ -83,5 +83,7 @@ All the settings, commands and code are explained in the **[reference](docs/refe
 - **Music**: none is included. Add tracks you have the right to use on every platform where you post.
 - **Voices**: clone only your own voice, or one you have written permission to use.
 - **Images**: NASA images are generally free of copyright, but check each one. Credits are saved with each video.
-- Montserrat font: SIL Open Font License. Kokoro voice model: Apache-2.0. Chatterbox: MIT. Blender: GPL, your
+- **HTML scenes**: HyperFrames (Apache-2.0) and GSAP (free, commercial use included, own licence) are downloaded by the
+  install command, not included here.
+- Montserrat, Anton and JetBrains Mono fonts: SIL Open Font License. Kokoro voice model: Apache-2.0. Chatterbox: MIT. Blender: GPL, your
   renders are yours.
